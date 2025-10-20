@@ -1,0 +1,35 @@
+{% load allauth socialaccount %} {% load auth_extras %}
+
+<nav class="navbar bg-base-100">
+  <div class="navbar-start">
+    <a href="{% url 'home' %}" class="btn btn-ghost text-xl"
+      >Marketplace Home</a
+    >
+  </div>
+
+  <div class="navbar-end">
+    {% if user.is_authenticated %}
+    <details class="dropdown dropdown-end">
+      <summary class="btn btn-ghost">Profile</summary>
+      <ul
+        class="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-52"
+      >
+        <li><a href="{% url 'settings_view' %}">Settings</a></li>
+
+        {% if user|is_in_group:"Moderator" %}
+        <li>
+          <a href="{% url 'moderator_dashboard' %}">Moderator Dashboard</a>
+        </li>
+        {% endif %}
+
+        <li><a href="{% url 'account_logout' %}">Sign Out</a></li>
+      </ul>
+    </details>
+
+    {% else %}
+    <a href="{% provider_login_url 'google' %}" class="btn btn-ghost"
+      >Sign In with Google</a
+    >
+    {% endif %}
+  </div>
+</nav>

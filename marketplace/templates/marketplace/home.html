@@ -1,0 +1,22 @@
+{% extends 'base.html' %} {% block content %}
+<div class="p-4 md:p-8">
+  <h1 class="text-4xl font-bold mb-4">
+    Welcome to the Marketplace{% if user.username %}, {{ user.username }}{% endif %}!
+  </h1>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+    {% for _ in "12345678" %}
+    <div class="card bg-base-100 shadow-xl">
+      <figure>
+        <div class="skeleton h-56 w-full"></div>
+      </figure>
+      <div class="card-body">
+        <div class="skeleton h-6 w-3/4 mb-4"></div>
+        <div class="skeleton h-4 w-full"></div>
+        <div class="skeleton h-4 w-full"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

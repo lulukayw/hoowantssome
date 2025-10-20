@@ -1,0 +1,11 @@
+{
+    "name": "my-django-app",
+    "version": "1.0.0",
+    "description": "Root package.json to trigger Heroku's nodejs buildpack.",
+    "scripts": {
+        "postinstall": "cd theme/static_src && npm install"
+    },
+    "cacheDirectories": [
+        "theme/static_src/node_modules"
+    ]
+}

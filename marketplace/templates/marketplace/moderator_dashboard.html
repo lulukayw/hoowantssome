@@ -1,0 +1,85 @@
+{% extends 'base.html' %} {% block content %}
+<div class="p-4 lg:p-8">
+  <h1 class="text-3xl font-bold mb-6">Moderator Dashboard</h1>
+
+  <div class="stats stats-vertical lg:stats-horizontal shadow w-full mb-6">
+    <div class="stat">
+      <div class="stat-figure text-primary">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="34"
+          height="34"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="lucide lucide-list-icon lucide-list"
+        >
+          <path d="M3 5h.01" />
+          <path d="M3 12h.01" />
+          <path d="M3 19h.01" />
+          <path d="M8 5h13" />
+          <path d="M8 12h13" />
+          <path d="M8 19h13" />
+        </svg>
+      </div>
+      <div class="stat-title">Total Active Listings</div>
+      <div class="stat-value">143</div>
+      <div class="stat-desc">Updated 2 hours ago</div>
+    </div>
+
+    <div class="stat">
+      <div class="stat-figure text-error">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="34"
+          height="34"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="lucide lucide-triangle-alert-icon lucide-triangle-alert"
+        >
+          <path
+            d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"
+          />
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+        </svg>
+      </div>
+      <div class="stat-title">Reported Items</div>
+      <div class="stat-value">3</div>
+      <div class="stat-desc">Violations or spam</div>
+    </div>
+
+    <div class="stat">
+      <div class="stat-figure text-secondary">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="34"
+          height="34"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="lucide lucide-users-icon lucide-users"
+        >
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+          <circle cx="9" cy="7" r="4" />
+        </svg>
+      </div>
+      <div class="stat-title">New Users Today</div>
+      <div class="stat-value">82</div>
+      <div class="stat-desc">↘︎ 12 (14%)</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
