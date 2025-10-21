@@ -217,3 +217,7 @@ __marimo__/
 
 # Our Stuff
 staticfiles/
+
+# Node.js
+node_modules/
+.DS_Store
