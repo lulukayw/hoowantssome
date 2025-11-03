@@ -1,43 +1,62 @@
-{% extends 'base.html' %} {% block content %}
-<div class="max-w-6xl mx-auto p-4 md:p-8">
-  <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
-    <div class="md:col-span-1">
-      <ul class="menu bg-base-200 rounded-box w-full space-y-1">
-        <li class="menu-title"><span>Profile</span></li>
-        <li><a class="menu-active">General</a></li>
-        <li><a>Avatar &amp; Details</a></li>
-        <li><a>Organization</a></li>
-        <li><a>Friends</a></li>
-
-        <li class="menu-title"><span>Account</span></li>
-        <li><a>Notifications</a></li>
-      </ul>
-    </div>
-
-    <div class="md:col-span-3 flex flex-col gap-6">
-      <h1 class="text-3xl font-bold">Account Settings</h1>
-
-      <div class="flex flex-col gap-4">
-        <h2 class="text-2xl font-semibold">General</h2>
-        <div class="divider my-2"></div>
-
-        <div class="space-y-4">
-          <div class="flex flex-col w-full max-w-md">
-            <label class="label mb-1">
-              <span class="label-text">Username</span>
-            </label>
-            <div class="flex items-center gap-2">
-              <input
-                type="text"
-                value="{{ user.username }}"
-                class="input input-bordered flex-1"
-              />
-              <button class="btn btn-primary">Rename</button>
+{% extends 'base.html' %}
+{% block content %}
+    <div class="p-4 sm:p-6 lg:p-8">
+        <div class="max-w-6xl mx-auto">
+            <div class="flex justify-center">
+                <main class="w-full max-w-2xl flex flex-col gap-8">
+                    <h1 class="text-4xl font-bold">Account Settings</h1>
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <div class="card bg-base-100 shadow-xl">
+                            <div class="card-body">
+                                <h2 class="card-title">General</h2>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                                    <label class="form-control w-full">
+                                        <div class="label">
+                                            <span class="label-text">First Name</span>
+                                        </div>
+                                        {{ user_form.first_name }}
+                                    </label>
+                                    <label class="form-control w-full">
+                                        <div class="label">
+                                            <span class="label-text">Last Name</span>
+                                        </div>
+                                        {{ user_form.last_name }}
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card bg-base-100 shadow-xl mt-8">
+                            <div class="card-body">
+                                <h2 class="card-title">Avatar &amp; Details</h2>
+                                <div class="flex flex-col gap-4 mt-4">
+                                    <label class="form-control w-full">
+                                        <div class="label">
+                                            <span class="label-text">Bio</span>
+                                        </div>
+                                        {{ profile_form.bio }}
+                                    </label>
+                                    <label class="form-control w-full">
+                                        <div class="label">
+                                            <span class="label-text">Sustainability Interests</span>
+                                        </div>
+                                        {{ profile_form.sustainability_interests }}
+                                    </label>
+                                    <label class="form-control w-full">
+                                        <div class="label">
+                                            <span class="label-text">Profile Picture</span>
+                                        </div>
+                                        {{ profile_form.profile_picture }}
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-8 flex justify-end">
+                            <button type="submit" class="btn btn-primary">Save Changes</button>
+                        </div>
+                    </form>
+                </main>
             </div>
-          </div>
         </div>
-      </div>
     </div>
-  </div>
-</div>
 {% endblock %}

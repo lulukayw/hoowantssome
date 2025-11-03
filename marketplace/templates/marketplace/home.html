@@ -1,22 +1,140 @@
-{% extends 'base.html' %} {% block content %}
-<div class="p-4 md:p-8">
-  <h1 class="text-4xl font-bold mb-4">
-    Welcome to the Marketplace{% if user.username %}, {{ user.username }}{% endif %}!
-  </h1>
-
-  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-    {% for _ in "12345678" %}
-    <div class="card bg-base-100 shadow-xl">
-      <figure>
-        <div class="skeleton h-56 w-full"></div>
-      </figure>
-      <div class="card-body">
-        <div class="skeleton h-6 w-3/4 mb-4"></div>
-        <div class="skeleton h-4 w-full"></div>
-        <div class="skeleton h-4 w-full"></div>
-      </div>
+{% extends 'base.html' %}
+{% load humanize %}
+{% block content %}
+    <div class="container mx-auto px-4 py-4 md:py-8">
+        {% if user.is_authenticated and not user.has_dismissed_ftue %}
+            <div role="alert" class="alert alert-info shadow-lg mb-6">
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     width="24"
+                     height="24"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     class="lucide lucide-info">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M12 16v-4" />
+                    <path d="M12 8h.01" />
+                </svg>
+                <div>
+                    <h3 class="font-bold">Welcome to HooWantsSome!</h3>
+                    <div class="text-sm">Here you can buy, sell, and lend items with others. Create a listing to get started!</div>
+                </div>
+                <form action="{% url 'dismiss_ftue' %}" method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm">Got it!</button>
+                </form>
+            </div>
+        {% endif %}
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-3xl font-bold">Latest Listings</h1>
+            {% if user.is_authenticated %}
+                <a href="{% url 'listing_create' %}" class="btn btn-primary">
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         width="24"
+                         height="24"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="2"
+                         stroke-linecap="round"
+                         stroke-linejoin="round"
+                         class="lucide lucide-plus">
+                        <path d="M5 12h14" />
+                        <path d="M12 5v14" />
+                    </svg>
+                    Create Listing
+                </a>
+            {% endif %}
+        </div>
+        <!-- Search and Filter Form -->
+        <form method="get" class="bg-base-200 shadow-md p-4 rounded-lg mb-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Search bar -->
+                <input type="text"
+                       name="q"
+                       value="{{ query }}"
+                       placeholder="Search by title or description..."
+                       class="input input-bordered w-full" />
+                <!-- Category filter -->
+                <select name="category" class="select select-bordered w-full">
+                    <option value="">All Categories</option>
+                    {% for category in categories %}
+                        <option value="{{ category.id }}"
+                                {% if selected_category == category.id|stringformat:"s" %}selected{% endif %}>
+                            {{ category.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+                <!-- Listing Type filter -->
+                <select name="listing_type" class="select select-bordered w-full">
+                    <option value="">All Types</option>
+                    <option value="SELL"
+                            {% if selected_listing_type == 'SELL' %}selected{% endif %}>For Sale</option>
+                    <option value="LEND"
+                            {% if selected_listing_type == 'LEND' %}selected{% endif %}>For Lend</option>
+                    <option value="SERVICE"
+                            {% if selected_listing_type == 'SERVICE' %}selected{% endif %}>Service</option>
+                </select>
+                <!-- Sort options -->
+                <select name="sort" class="select select-bordered w-full">
+                    <option value="">Newest First</option>
+                    <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Oldest First</option>
+                    <option value="title_asc" {% if sort == 'title_asc' %}selected{% endif %}>Title (A–Z)</option>
+                    <option value="title_desc" {% if sort == 'title_desc' %}selected{% endif %}>Title (Z–A)</option>
+                    <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Price (Low → High)</option>
+                    <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Price (High → Low)</option>
+                </select>
+            </div>
+            <!-- Price range -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
+                <div class="flex space-x-2 lg:col-span-2">
+                    <input type="number"
+                           step="0.01"
+                           name="min_price"
+                           value="{{ min_price }}"
+                           placeholder="Min Price ($)"
+                           class="input input-bordered w-1/2" />
+                    <input type="number"
+                           step="0.01"
+                           name="max_price"
+                           value="{{ max_price }}"
+                           placeholder="Max Price ($)"
+                           class="input input-bordered w-1/2" />
+                </div>
+                <!-- Action buttons -->
+                <div class="flex space-x-2 lg:col-span-2">
+                    <button type="submit" class="btn btn-primary flex-1">Apply Filters</button>
+                    <a href="{% url 'home' %}" class="btn btn-outline flex-1">Clear</a>
+                </div>
+            </div>
+        </form>
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">
+            {% for item in listings_with_media %}
+                {% include 'partials/listing_card.html' with listing=item.listing thumbnail_url=item.thumbnail_url %}
+            {% empty %}
+                <div class="col-span-full text-center py-16">
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         width="64"
+                         height="64"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1"
+                         stroke-linecap="round"
+                         stroke-linejoin="round"
+                         class="lucide lucide-package-open mx-auto mb-4 text-base-content/20">
+                        <path d="M12 22v-9" />
+                        <path d="M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.655 1.655 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z" />
+                        <path d="M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13" />
+                        <path d="M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.636 1.636 0 0 0 1.63 0z" />
+                    </svg>
+                    <p class="text-lg text-base-content/60 font-medium">No listings yet</p>
+                    <p class="text-sm text-base-content/40 mt-2">Be the first to create a listing!</p>
+                </div>
+            {% endfor %}
+        </div>
     </div>
-    {% endfor %}
-  </div>
-</div>
 {% endblock %}

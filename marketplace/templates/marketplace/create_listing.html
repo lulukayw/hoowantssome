@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block content %}
+    <!-- full page padding -->
+    <div class="px-6 md:px-16 lg:px-32 py-12 bg-base-200 min-h-screen">
+        <!-- Centered form card -->
+        <div class="max-w-2xl mx-auto bg-base-100 shadow-2xl rounded-2xl p-10 border border-gray-300">
+            <h1 class="text-3xl font-bold mb-8 text-center">Create a New Listing</h1>
+            <form method="POST" enctype="multipart/form-data" class="space-y-8">
+                {% csrf_token %}
+                <!-- Listing Name -->
+                <div>
+                    <label for="id_name" class="block text-lg font-semibold mb-2">Listing Name</label>
+                    <input type="text"
+                           name="name"
+                           id="id_name"
+                           class="input input-bordered w-full border-black p-3 rounded-lg"
+                           placeholder="Enter a title for your listing"
+                           required>
+                </div>
+                <!-- Price -->
+                <div>
+                    <label for="id_price" class="block text-lg font-semibold mb-2">Price</label>
+                    <input type="number"
+                           step="0.01"
+                           name="price"
+                           id="id_price"
+                           class="input input-bordered w-full border-black p-3 rounded-lg"
+                           placeholder="Enter a price in USD"
+                           required>
+                </div>
+                <!-- Category -->
+                <div>
+                    <label for="id_category" class="block text-lg font-semibold mb-2">Category</label>
+                    <select name="category"
+                            id="id_category"
+                            class="select select-bordered w-full border-black p-3 rounded-lg bg-white">
+                        <option value="clothes">Clothes</option>
+                        <option value="electronics">Electronics</option>
+                        <option value="household">General Household Items</option>
+                        <option value="furniture">Furniture</option>
+                        <option value="textbook">Textbook</option>
+                        <option value="other" selected>Other</option>
+                    </select>
+                </div>
+                <!-- Description -->
+                <div>
+                    <label for="id_description" class="block text-lg font-semibold mb-2">Description</label>
+                    <textarea name="description"
+                              id="id_description"
+                              rows="5"
+                              class="textarea textarea-bordered w-full border-black p-3 rounded-lg resize-none"
+                              placeholder="Describe your item"
+                              required></textarea>
+                </div>
+                <!-- Image  -->
+                <div>
+                    <label for="id_image" class="block text-lg font-semibold mb-3">Upload Images</label>
+                    <div class="flex flex-col gap-2">
+                        <input type="file"
+                               name="image"
+                               id="id_image"
+                               multiple
+                               accept="image/*"
+                               class="file-input file-input-bordered border-black p-2 bg-gray-50 w-full cursor-pointer" />
+                        <p class="text-sm text-gray-500">You can upload up to 5 images.</p>
+                    </div>
+                </div>
+                <!-- Submit Button -->
+                <div class="flex justify-center pt-4">
+                    <button type="submit"
+                            class="btn btn-primary px-12 py-3 text-lg rounded-lg shadow-md hover:shadow-lg">
+                        Create Listing
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock %}

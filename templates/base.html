@@ -1,19 +1,59 @@
-{% load static %} {% load tailwind_tags %}
+{% load static %}
+{% load tailwind_tags %}
 <!DOCTYPE html>
-<html lang="en" data-theme="corporate">
-  {% comment %}
-  <html lang="en">
-    {% endcomment %}
+<html lang="en" data-theme="uva">
     <head>
-      <meta charset="UTF-8" />
-      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-      <title>Marketplace</title>
-      {% tailwind_css %}
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="keywords"
+              content="marketplace, buy, sell, lend, products, online, commerce" />
+        <meta name="description"
+              content="Marketplace - Buy, sell, lend products online easily and securely." />
+        <title>Marketplace</title>
+        {% tailwind_css %}
     </head>
     <body>
-      {% include "partials/navbar.html" %}
-
-      <main>{% block content %} {% endblock %}</main>
+        {% include "partials/navbar.html" %}
+        <div id="global-notification"
+             class="fixed bottom-4 right-4 z-50 flex flex-col items-end space-y-2 pointer-events-none"></div>
+        <main>
+            <main>
+                {# Messages are rendered as JS notifications below (so we don't show duplicate inline alerts) #}
+                {% block content %}{% endblock %}
+            </main>
+        </main>
+        <script src="{% static 'js/notifications.js' %}"></script>
+        {# Render messages into DOM (hidden) and use pure JS to pick them up. This avoids embedding template tags inside JS. #}
+        <div id="django-messages" class="sr-only" aria-hidden="true">
+            {% if messages %}
+                {% for message in messages %}
+                    <span class="django-message" data-tags="{{ message.tags|default:'' }}">{{ message }}</span>
+                {% endfor %}
+            {% endif %}
+        </div>
+        <script>
+        // Pure JS (no Django tags) — reads hidden message elements and shows notifications
+        (function(){
+            try {
+                if (typeof window.showNotification !== 'function') return;
+                var container = document.getElementById('django-messages');
+                if (!container) return;
+                var spans = container.querySelectorAll('.django-message');
+                spans.forEach(function(span){
+                    var text = span.textContent || '';
+                    var tags = span.getAttribute('data-tags') || '';
+                    var type = 'message';
+                    try {
+                        if (tags.indexOf('success') !== -1) type = 'success';
+                        else if (tags.indexOf('info') !== -1) type = 'message';
+                        else if (tags.indexOf('error') !== -1) type = 'sale';
+                    } catch (e) { /* ignore */ }
+                    window.showNotification(text, type, 4000);
+                });
+                // Optionally remove the container so screen readers don't read duplicates
+                // container.remove();
+            } catch (e) { /* fail silently */ }
+        })();
+        </script>
     </body>
-  </html>
 </html>

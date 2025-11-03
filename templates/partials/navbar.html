@@ -1,35 +1,66 @@
-{% load allauth socialaccount %} {% load auth_extras %}
-
-<nav class="navbar bg-base-100">
-  <div class="navbar-start">
-    <a href="{% url 'home' %}" class="btn btn-ghost text-xl"
-      >Marketplace Home</a
-    >
-  </div>
-
-  <div class="navbar-end">
-    {% if user.is_authenticated %}
-    <details class="dropdown dropdown-end">
-      <summary class="btn btn-ghost">Profile</summary>
-      <ul
-        class="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-52"
-      >
-        <li><a href="{% url 'settings_view' %}">Settings</a></li>
-
-        {% if user|is_in_group:"Moderator" %}
-        <li>
-          <a href="{% url 'moderator_dashboard' %}">Moderator Dashboard</a>
-        </li>
-        {% endif %}
-
-        <li><a href="{% url 'account_logout' %}">Sign Out</a></li>
-      </ul>
-    </details>
-
-    {% else %}
-    <a href="{% provider_login_url 'google' %}" class="btn btn-ghost"
-      >Sign In with Google</a
-    >
-    {% endif %}
-  </div>
+{% load allauth socialaccount %}
+{% load auth_extras %}
+{% load user_extras %}
+<nav class="bg-base-100 border-b sticky top-0 z-10">
+    <div class="container mx-auto px-4 py-4">
+        <div class="navbar p-0">
+            <div class="navbar-start">
+                <a href="{% url 'home' %}"
+                   class="flex items-center gap-3 p-2 rounded-lg hover:bg-base-200">
+                    <div class="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
+                        <div class="w-6 h-6 rounded bg-primary-content"></div>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold">HooWantsSome</h1>
+                        <p class="text-xs opacity-70">Buy, Sell, Lend</p>
+                    </div>
+                </a>
+            </div>
+            <div class="navbar-end gap-2">
+                {% if user.is_authenticated %}
+                    <a href="{% url 'conversation_list' %}" class="btn btn-ghost btn-circle">
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                             class="h-5 w-5"
+                             fill="none"
+                             viewBox="0 0 24 24"
+                             stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                        </svg>
+                    </a>
+                    <details class="dropdown dropdown-end">
+                        <summary class="btn btn-ghost btn-circle avatar">
+                            {% get_profile_picture_url user as profile_pic_url %}
+                            {% if profile_pic_url %}
+                                <div class="w-10 rounded-full">
+                                    <img alt="User profile picture" src="{{ profile_pic_url }}" />
+                                </div>
+                            {% else %}
+                                <div class="w-10 h-10 rounded-full bg-primary text-primary-content flex items-center justify-center">
+                                    <span class="text-lg">{{ user.username|slice:":1"|upper }}</span>
+                                </div>
+                            {% endif %}
+                        </summary>
+                        <ul class="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-52">
+                            <li>
+                                <a href="{% url 'profile_detail' pk=user.pk %}">My Profile</a>
+                            </li>
+                            <li>
+                                <a href="{% url 'profile_settings' %}">Settings</a>
+                            </li>
+                            {% if user|is_in_group:"Moderator" %}
+                                <li>
+                                    <a href="{% url 'moderator_dashboard' %}">Moderator Dashboard</a>
+                                </li>
+                            {% endif %}
+                            <li>
+                                <a href="{% url 'account_logout' %}">Sign Out</a>
+                            </li>
+                        </ul>
+                    </details>
+                {% else %}
+                    <a href="{% provider_login_url 'google' %}" class="btn btn-ghost">Sign In with Google</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
 </nav>

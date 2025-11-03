@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="max-w-4xl mx-auto p-4 md:p-8">
+        <h1 class="text-4xl font-bold mb-8 text-center">{{ form_title }}</h1>
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="card bg-base-100 shadow-xl p-8 space-y-6">
+                <label class="form-control w-full">
+                    <div class="label">
+                        <span class="label-text">Title</span>
+                    </div>
+                    {{ form.title }}
+                    {% for error in form.title.errors %}<div class="text-error text-sm mt-1">{{ error }}</div>{% endfor %}
+                </label>
+                <label class="form-control w-full">
+                    <div class="label">
+                        <span class="label-text">Description</span>
+                    </div>
+                    {{ form.description }}
+                    {% for error in form.description.errors %}<div class="text-error text-sm mt-1">{{ error }}</div>{% endfor %}
+                </label>
+                <label class="form-control w-full">
+                    <div class="label">
+                        <span class="label-text">Collaborators</span>
+                    </div>
+                    {{ form.collaborators }}
+                    {% for error in form.collaborators.errors %}<div class="text-error text-sm mt-1">{{ error }}</div>{% endfor %}
+                </label>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <label class="form-control w-full">
+                        <div class="label">
+                            <span class="label-text">Listing Type</span>
+                        </div>
+                        {{ form.listing_type }}
+                        {% for error in form.listing_type.errors %}<div class="text-error text-sm mt-1">{{ error }}</div>{% endfor %}
+                    </label>
+                    <label class="form-control w-full">
+                        <div class="label">
+                            <span class="label-text">Category</span>
+                        </div>
+                        {{ form.category }}
+                        {% for error in form.category.errors %}<div class="text-error text-sm mt-1">{{ error }}</div>{% endfor %}
+                    </label>
+                </div>
+                <label id="custom-category-container" class="form-control w-full hidden">
+                    <div class="label">
+                        <span class="label-text">Custom Category Name</span>
+                    </div>
+                    {{ form.custom_category_name }}
+                    {% for error in form.custom_category_name.errors %}<div class="text-error text-sm mt-1">{{ error }}</div>{% endfor %}
+                </label>
+                <div class="divider">Pricing</div>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <label class="form-control w-full">
+                        <div class="label">
+                            <span class="label-text">Price ($)</span>
+                        </div>
+                        {{ form.price }}
+                        {% for error in form.price.errors %}<div class="text-error text-sm mt-1">{{ error }}</div>{% endfor %}
+                    </label>
+                    <label id="lending-period-container" class="form-control w-full hidden">
+                        <div class="label">
+                            <span class="label-text">Lending Period</span>
+                        </div>
+                        {{ form.lending_period }}
+                        {% for error in form.lending_period.errors %}<div class="text-error text-sm mt-1">{{ error }}</div>{% endfor %}
+                    </label>
+                </div>
+                <div class="divider">Media</div>
+                {% if existing_media %}
+                    <div class="form-control w-full">
+                        <div class="label">
+                            <span class="label-text">Existing Media</span>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 p-4 border border-base-300 rounded-box">
+                            {% for media in existing_media %}
+                                <div class="relative group">
+                                    <img src="{{ media.url }}"
+                                         alt="Listing media"
+                                         class="w-full h-24 object-cover rounded-lg shadow-md">
+                                    <label class="absolute top-1 right-1 cursor-pointer">
+                                        <input type="checkbox"
+                                               name="delete_media"
+                                               value="{{ media.id }}"
+                                               class="checkbox checkbox-error checkbox-sm" />
+                                        <span class="sr-only">Mark to delete</span>
+                                    </label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                        <div class="label">
+                            <span class="label-text-alt">Check the box on any image to delete it upon saving.</span>
+                        </div>
+                    </div>
+                {% endif %}
+                <label class="form-control w-full">
+                    <div class="label">
+                        <span class="label-text">Photos &amp; Videos</span>
+                    </div>
+                    {{ form.media_files }}
+                    <div class="label">
+                        <span class="label-text-alt">You can upload multiple files.</span>
+                    </div>
+                    {% for error in form.media_files.errors %}<div class="text-error text-sm mt-1">{{ error }}</div>{% endfor %}
+                </label>
+                <div class="card-actions justify-end mt-8">
+                    <a href="{% if listing %}{% url 'listing_detail' pk=listing.pk %}{% else %}{% url 'home' %}{% endif %}"
+                       class="btn btn-ghost">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Save Listing</button>
+                </div>
+            </div>
+        </form>
+    </div>
+    <script>
+document.addEventListener('DOMContentLoaded', function() {
+    const categorySelect = document.getElementById('id_category');
+    const customCategoryContainer = document.getElementById('custom-category-container');
+    const listingTypeSelect = document.getElementById('id_listing_type');
+    const lendingPeriodContainer = document.getElementById('lending-period-container');
+
+    function toggleFields() {
+        const selectedCategory = categorySelect.options[categorySelect.selectedIndex].text;
+        if (selectedCategory === 'Other') {
+            customCategoryContainer.classList.remove('hidden');
+        } else {
+            customCategoryContainer.classList.add('hidden');
+        }
+
+        const selectedListingType = listingTypeSelect.value;
+        if (selectedListingType === 'LEND') {
+            lendingPeriodContainer.classList.remove('hidden');
+        } else {
+            lendingPeriodContainer.classList.add('hidden');
+        }
+    }
+
+    categorySelect.addEventListener('change', toggleFields);
+    listingTypeSelect.addEventListener('change', toggleFields);
+
+    toggleFields();
+});
+    </script>
+{% endblock %}
