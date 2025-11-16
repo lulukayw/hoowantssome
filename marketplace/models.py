@@ -2,6 +2,7 @@ import uuid
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.conf import settings
+from django.apps import apps
 
 
 class User(AbstractUser):
@@ -18,6 +19,7 @@ class User(AbstractUser):
         default=False,
         help_text="Indicates if the user has dismissed the First Time User Experience card.",
     )
+    is_suspended = models.BooleanField(default=False)
 
     def __str__(self):
         return self.username
@@ -31,11 +33,14 @@ class Profile(models.Model):
     bio = models.TextField(blank=True)
     sustainability_interests = models.TextField(blank=True)
     profile_picture_key = models.CharField(max_length=1024, blank=True)
+    nickname = models.CharField(max_length=30, unique=True, null=True, blank=True)
+    use_nickname = models.BooleanField(default=False)
+    display_name = models.CharField(max_length=255, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return f"Profile for {self.user.username}"
+        return f"Profile for {self.display_name}"
 
 
 class Organization(models.Model):
@@ -101,7 +106,7 @@ class OrganizationMember(models.Model):
         unique_together = ("organization", "user")
 
     def __str__(self):
-        return f"{self.user.username} in {self.organization.name} as {self.get_role_display()}"
+        return f"{self.user.profile.display_name} in {self.organization.name} as {self.get_role_display()}"
 
 
 class Category(models.Model):
@@ -183,6 +188,31 @@ class Listing(models.Model):
         editable=False,
     )
 
+    whitelist_enabled = models.BooleanField(
+        default=False,
+        help_text="If enabled, only users in the whitelist can view this listing.",
+    )
+    allowed_users = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        blank=True,
+        related_name="whitelisted_listings",
+        help_text="Users allowed to view this listing if whitelist is enabled.",
+    )
+
+    def is_visible_to(self, user):
+        """Check if a user can view this listing."""
+        if not self.whitelist_enabled:
+            return True  # Public listing, everyone can see
+
+        if user and user.is_authenticated:
+            # Author and staff can always see
+            if user.is_staff or user == self.author:
+                return True
+            # Check if user is whitelisted
+            return self.allowed_users.filter(pk=user.pk).exists()
+
+        return False  # Anonymous users can't see whitelisted listings
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -238,7 +268,7 @@ class Message(models.Model):
         ordering = ["timestamp"]
 
     def __str__(self):
-        return f"Message from {self.sender.username} at {self.timestamp}"
+        return f"Message from {self.sender.profile.display_name} at {self.timestamp}"
 
 
 class Flag(models.Model):
@@ -271,11 +301,11 @@ class Flag(models.Model):
         null=True,
         blank=True,
         on_delete=models.CASCADE,
-        related_name="flags",
+        related_name="flags_received",
     )
 
     def __str__(self):
-        return f"Flag {self.id} by {self.reporter.username}"
+        return f"Flag {self.id} by {self.reporter.profile.display_name}"
 
 
 class UserRating(models.Model):
@@ -302,7 +332,7 @@ class UserRating(models.Model):
         unique_together = ("rated_user", "rater")
 
     def __str__(self):
-        return f"Rating for {self.rated_user.username} by {self.rater.username}"
+        return f"Rating for {self.rated_user.profile.display_name} by {self.rater.profile.display_name}"
 
 
 class Notification(models.Model):
@@ -321,4 +351,4 @@ class Notification(models.Model):
         ordering = ["-created_at"]
 
     def __str__(self):
-        return f"Notification for {self.recipient.username}"
+        return f"Notification for {self.recipient.profile.display_name}"

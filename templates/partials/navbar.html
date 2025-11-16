@@ -18,7 +18,9 @@
             </div>
             <div class="navbar-end gap-2">
                 {% if user.is_authenticated %}
-                    <a href="{% url 'conversation_list' %}" class="btn btn-ghost btn-circle">
+                    <a href="{% url 'conversation_list' %}"
+                       id="messages-link"
+                       class="btn btn-ghost btn-circle">
                         <svg xmlns="http://www.w3.org/2000/svg"
                              class="h-5 w-5"
                              fill="none"
@@ -28,7 +30,7 @@
                         </svg>
                     </a>
                     <details class="dropdown dropdown-end">
-                        <summary class="btn btn-ghost btn-circle avatar">
+                        <summary id="profile-link" class="btn btn-ghost btn-circle avatar">
                             {% get_profile_picture_url user as profile_pic_url %}
                             {% if profile_pic_url %}
                                 <div class="w-10 rounded-full">
@@ -36,7 +38,7 @@
                                 </div>
                             {% else %}
                                 <div class="w-10 h-10 rounded-full bg-primary text-primary-content flex items-center justify-center">
-                                    <span class="text-lg">{{ user.username|slice:":1"|upper }}</span>
+                                    <span class="text-lg">{{ user.profile.display_name|slice:":1"|upper }}</span>
                                 </div>
                             {% endif %}
                         </summary>

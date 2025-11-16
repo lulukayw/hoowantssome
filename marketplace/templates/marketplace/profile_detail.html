@@ -4,20 +4,22 @@
     <div class="max-w-2xl mx-auto p-4 md:p-8">
         <div class="card bg-base-100 shadow-xl border-primary">
             <div class="card-body items-center text-center p-8 md:p-12 rounded-xl">
+                <!-- Profile Picture -->
                 <div class="avatar mb-4">
                     {% get_profile_picture_url profile_user as profile_pic_url %}
                     {% if profile_pic_url %}
                         <img src="{{ profile_pic_url }}"
-                             alt="{{ profile_user.username }}'s profile picture"
+                             alt="{{ profile_user.profile.display_name }}'s profile picture"
                              class="w-24 h-24 rounded-full object-cover" />
                     {% else %}
                         <div class="w-24 h-24 rounded-full bg-primary text-primary-content flex items-center justify-center">
-                            <span class="text-5xl">{{ profile_user.username|slice:":1"|upper }}</span>
+                            <span class="text-5xl">{{ profile_user.profile.display_name|slice:":1"|upper }}</span>
                         </div>
                     {% endif %}
                 </div>
-                <h2 class="card-title text-3xl">{{ profile_user.username }}</h2>
-                <p class="text-base-content/70">{{ profile_user.first_name }} {{ profile_user.last_name }}</p>
+                <!-- User Info -->
+                <h2 class="card-title text-3xl">{{ profile_user.profile.display_name }}</h2>
+                <!-- About -->
                 <div class="divider my-6">About Me</div>
                 <p class="max-w-md">
                     {% if profile_user.profile.bio %}
@@ -26,6 +28,7 @@
                         <span class="italic text-base-content/50">This user has not written a bio yet.</span>
                     {% endif %}
                 </p>
+                <!-- Sustainability Interests -->
                 <div class="divider my-6">Sustainability Interests</div>
                 <p class="max-w-md">
                     {% if profile_user.profile.sustainability_interests %}
@@ -34,10 +37,39 @@
                         <span class="italic text-base-content/50">This user has not added any sustainability interests yet.</span>
                     {% endif %}
                 </p>
-                {% if user.is_authenticated and user.pk == profile_user.pk %}
-                    <div class="card-actions mt-6">
-                        <a href="{% url 'profile_settings' %}" class="btn btn-primary">Edit Your Profile</a>
-                    </div>
+                <!-- Actions -->
+                {% if user.is_authenticated %}
+                    {% if user.pk == profile_user.pk %}
+                        <!-- Edit your own prfile -->
+                        <div class="card-actions mt-6">
+                            <a href="{% url 'profile_settings' %}" class="btn btn-primary">Edit Your Profile</a>
+                        </div>
+                    {% else %}
+                        <!-- Report button (opens modal) -->
+                        <div class="card-actions mt-6">
+                            <button class="btn btn-error w-full" onclick="report_modal.showModal()">🚩 Report User</button>
+                        </div>
+                        <!-- Report Modal -->
+                        <dialog id="report_modal" class="modal">
+                            <div class="modal-box">
+                                <h3 class="font-bold text-lg mb-2">Report {{ profile_user.profile.display_name }}</h3>
+                                <p class="text-sm text-gray-500 mb-4">
+                                    Please describe why you’re reporting this user. Your report will be reviewed by moderators.
+                                </p>
+                                <form method="post" action="{% url 'report_user' profile_user.id %}">
+                                    {% csrf_token %}
+                                    <textarea name="reason"
+                                              class="textarea textarea-bordered w-full mb-4"
+                                              placeholder="Enter your reason here..."
+                                              required></textarea>
+                                    <div class="modal-action">
+                                        <button type="submit" class="btn btn-error">Submit Report</button>
+                                        <button type="button" class="btn" onclick="report_modal.close()">Cancel</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </dialog>
+                    {% endif %}
                 {% endif %}
             </div>
         </div>

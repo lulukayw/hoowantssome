@@ -2,7 +2,9 @@
 {% block content %}
     <div class="p-4 lg:p-8">
         <h1 class="text-3xl font-bold mb-6">Moderator Dashboard</h1>
+        <!-- Dashboard Stats -->
         <div class="stats stats-vertical lg:stats-horizontal shadow w-full mb-6">
+            <!-- Active Listings -->
             <div class="stat">
                 <div class="stat-figure text-primary">
                     <svg xmlns="http://www.w3.org/2000/svg"
@@ -14,7 +16,7 @@
                          stroke-width="2"
                          stroke-linecap="round"
                          stroke-linejoin="round"
-                         class="lucide lucide-list-icon lucide-list">
+                         class="lucide lucide-list">
                         <path d="M3 5h.01" />
                         <path d="M3 12h.01" />
                         <path d="M3 19h.01" />
@@ -23,10 +25,11 @@
                         <path d="M8 19h13" />
                     </svg>
                 </div>
-                <div class="stat-title">Total Active Listings</div>
-                <div class="stat-value">143</div>
-                <div class="stat-desc">Updated 2 hours ago</div>
+                <div class="stat-title">Active Listings</div>
+                <div class="stat-value text-primary">{{ total_listings }}</div>
+                <div class="stat-desc">Currently visible in the marketplace</div>
             </div>
+            <!-- Reported Listings -->
             <div class="stat">
                 <div class="stat-figure text-error">
                     <svg xmlns="http://www.w3.org/2000/svg"
@@ -38,16 +41,40 @@
                          stroke-width="2"
                          stroke-linecap="round"
                          stroke-linejoin="round"
-                         class="lucide lucide-triangle-alert-icon lucide-triangle-alert">
+                         class="lucide lucide-triangle-alert">
                         <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
                         <path d="M12 9v4" />
                         <path d="M12 17h.01" />
                     </svg>
                 </div>
-                <div class="stat-title">Reported Items</div>
-                <div class="stat-value">3</div>
-                <div class="stat-desc">Violations or spam</div>
+                <div class="stat-title">Reported Listings</div>
+                <div class="stat-value text-error">{{ reported_listings }}</div>
+                <div class="stat-desc">Listings flagged for review</div>
             </div>
+            <!-- Reported Users -->
+            <div class="stat">
+                <div class="stat-figure text-warning">
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         width="34"
+                         height="34"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="2"
+                         stroke-linecap="round"
+                         stroke-linejoin="round"
+                         class="lucide lucide-user-x">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <line x1="17" x2="22" y1="8" y2="13" />
+                        <line x1="22" x2="17" y1="8" y2="13" />
+                    </svg>
+                </div>
+                <div class="stat-title">Reported Users</div>
+                <div class="stat-value text-warning">{{ reported_users }}</div>
+                <div class="stat-desc">Users flagged for review</div>
+            </div>
+            <!-- New Users Today -->
             <div class="stat">
                 <div class="stat-figure text-secondary">
                     <svg xmlns="http://www.w3.org/2000/svg"
@@ -59,7 +86,7 @@
                          stroke-width="2"
                          stroke-linecap="round"
                          stroke-linejoin="round"
-                         class="lucide lucide-users-icon lucide-users">
+                         class="lucide lucide-users">
                         <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
                         <path d="M16 3.128a4 4 0 0 1 0 7.744" />
                         <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
@@ -67,9 +94,149 @@
                     </svg>
                 </div>
                 <div class="stat-title">New Users Today</div>
-                <div class="stat-value">82</div>
-                <div class="stat-desc">↘︎ 12 (14%)</div>
+                <div class="stat-value text-secondary">{{ new_users_today }}</div>
+                <div class="stat-desc">Joined within the last 24 hours</div>
             </div>
         </div>
+        <!-- User Management Table -->
+        <div class="overflow-x-auto mt-8">
+            <h2 class="text-2xl font-semibold mb-4">User Management</h2>
+            <table class="table w-full">
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Email</th>
+                        <th>Status</th>
+                        <th>Reports</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in user_data %}
+                        <tr>
+                            <td>{{ u.user.profile.display_name }}</td>
+                            <td>{{ u.email }}</td>
+                            <td>
+                                {% if u.is_suspended %}
+                                    <span class="text-error font-semibold">Suspended</span>
+                                {% else %}
+                                    <span class="text-success font-semibold">Active</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if u.report_count > 0 %}
+                                    <span class="text-error font-semibold">{{ u.report_count }}</span>
+                                {% else %}
+                                    <span class="text-gray-500">0</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if not u.is_moderator %}
+                                    {% if u.is_suspended %}
+                                        <a href="{% url 'reinstate_user' u.user.id %}"
+                                           class="btn btn-sm btn-success">Reinstate</a>
+                                    {% else %}
+                                        <a href="{% url 'suspend_user' u.user.id %}"
+                                           class="btn btn-sm btn-error">Suspend</a>
+                                    {% endif %}
+                                {% else %}
+                                    <button class="btn btn-sm btn-disabled" disabled>Moderator</button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center text-gray-500 py-4">No users found.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="divider my-6">User Reports</div>
+        <table class="table w-full border border-base-300">
+            <thead>
+                <tr class="bg-base-200">
+                    <th>Reporter</th>
+                    <th>Reported User</th>
+                    <th>Reason</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for report in user_reports %}
+                    <tr>
+                        <td>{{ report.reporter.profile.display_name }}</td>
+                        <td>{{ report.flagged_user.profile.display_name }}</td>
+                        <td>{{ report.reason|truncatechars:80 }}</td>
+                        <td>{{ report.created_at|date:"M d, Y" }}</td>
+                        <td>
+                            {% if report.status == "OPEN" %}
+                                <span class="badge badge-warning">Open</span>
+                            {% else %}
+                                <span class="badge badge-success">Resolved</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center text-gray-500 italic">No user reports found.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="divider my-6">Listing Reports</div>
+        <table class="table w-full border border-base-300">
+            <thead>
+                <tr class="bg-base-200">
+                    <th>Listing</th>
+                    <th>Reporter</th>
+                    <th>Reason</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for report in listing_reports %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'listing_detail' pk=report.flagged_listing.pk %}"
+                               class="link link-primary">{{ report.flagged_listing.title }}</a>
+                        </td>
+                        <td>{{ report.reporter.profile.display_name }}</td>
+                        <td>{{ report.reason|truncatechars:80 }}</td>
+                        <td>{{ report.created_at|date:"M d, Y" }}</td>
+                        <td>
+                            {% if report.status == "OPEN" %}
+                                <span class="badge badge-warning">Open</span>
+                            {% else %}
+                                <span class="badge badge-success">Resolved</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if report.status == "OPEN" %}
+                                <form action="{% url 'dismiss_listing_flag' pk=report.pk %}"
+                                      method="post"
+                                      class="inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-success">Dismiss</button>
+                                </form>
+                                <form action="{% url 'moderator_hide_listing' pk=report.flagged_listing.pk %}"
+                                      method="post"
+                                      class="inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-error">Hide Listing</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-gray-500 italic">No listing reports found.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
 {% endblock %}

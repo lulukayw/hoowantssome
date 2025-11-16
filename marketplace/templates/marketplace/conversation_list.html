@@ -20,7 +20,7 @@
                                                     <img src="{{ photo_url }}" />
                                                 {% else %}
                                                     <div class="w-10 h-10 rounded-full bg-neutral text-neutral-content flex items-center justify-center">
-                                                        <span class="text-lg">{{ p.username|first|upper }}</span>
+                                                        <span class="text-lg">{{ p.profile.display_name|first|upper }}</span>
                                                     </div>
                                                 {% endif %}
                                             </div>
@@ -28,7 +28,12 @@
                                     {% endfor %}
                                 </div>
                                 <div class="flex-1 overflow-hidden">
-                                    <div class="font-bold truncate">{{ conv.participants.all|user_list:request.user|join:", " }}</div>
+                                    <div class="font-bold truncate">
+                                        {% for p in conv.participants.all|user_list:request.user %}
+                                            {{ p.profile.display_name }}
+                                            {% if not forloop.last %},{% endif %}
+                                        {% endfor %}
+                                    </div>
                                     <p class="text-sm truncate">{{ conv.messages.last.content }}</p>
                                 </div>
                                 {% if conv.has_unread_messages %}<div class="w-3 h-3 bg-secondary rounded-full self-start"></div>{% endif %}
@@ -62,10 +67,11 @@
     </div>
     {% if conversation %}
         <script>
-  document.addEventListener('DOMContentLoaded', function() {
+    document.addEventListener('DOMContentLoaded', function() {
     const messageList = document.getElementById('message-list');
     const form = document.getElementById('chat-form');
     const conversationId = "{{ conversation.id }}";
+    try { window.currentConversationId = String(conversationId); } catch (e) { window.currentConversationId = null; }
 
     function fetchMessages() {
       fetch(`/conversations/${conversationId}/messages/`)
@@ -74,7 +80,7 @@
           messageList.innerHTML = ''
           data.messages.forEach(message => {
             const messageElement = document.createElement('div');
-            messageElement.classList.add('chat', message.sender === '{{ request.user.username }}' ? 'chat-end' : 'chat-start');
+            messageElement.classList.add('chat', message.sender_id === '{{ request.user.id }}' ? 'chat-end' : 'chat-start');
             
             const timestamp = new Date(message.timestamp).toLocaleString();
 
@@ -82,7 +88,7 @@
             if (message.profile_picture_url) {
                 avatar = `<img src="${message.profile_picture_url}" />`;
             } else {
-                avatar = `<div class="w-10 h-10 rounded-full bg-primary text-primary-content flex items-center justify-center"><span class="text-xl">${message.sender.charAt(0).toUpperCase()}</span></div>`;
+                avatar = `<div class="w-10 h-10 rounded-full bg-primary text-primary-content flex items-center justify-center"><span class="text-xl">${message.sender_display_name.charAt(0).toUpperCase()}</span></div>`;
             }
 
             messageElement.innerHTML = `
@@ -92,7 +98,7 @@
                 </div>
               </div>
               <div class="chat-header">
-                ${message.sender}
+                ${message.sender_display_name}
                 <time class="text-xs opacity-50">${timestamp}</time>
               </div>
               <div class="chat-bubble">${message.content}</div>
@@ -123,8 +129,8 @@
     });
 
     fetchMessages(); // Initial fetch
-    // setInterval(fetchMessages, 5000); // Refresh every 5 seconds
-    setInterval(fetchMessages, 60000);
+    setInterval(fetchMessages, 5000); // Refresh every 5 seconds
+    //setInterval(fetchMessages, 60000);
   });
         </script>
     {% endif %}

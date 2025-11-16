@@ -4,11 +4,25 @@ from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.db.models import Q
 from decimal import Decimal, InvalidOperation
-from .models import User, Listing, ListingMedia, Category, Conversation, Message
-from .forms import UserUpdateForm, ProfileUpdateForm, ListingForm, MessageForm
+from .models import (
+    User,
+    Profile,
+    Listing,
+    ListingMedia,
+    Category,
+    Conversation,
+    Flag,
+)
+from .forms import UserUpdateForm, ProfileUpdateForm, ListingForm, MessageForm, FlagForm
 from .s3_utils import upload_file_to_s3, generate_presigned_url, delete_file_from_s3
 import django.db.models as models
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
+from django.contrib.auth import logout
+from django.contrib.auth import get_user_model
+from django.utils import timezone
+
+
+User = get_user_model()
 
 
 def is_moderator(user):
@@ -21,13 +35,23 @@ def home(request):
             Listing.objects.filter(
                 models.Q(status=Listing.Status.ACTIVE)
                 | models.Q(status=Listing.Status.HIDDEN_BY_USER, author=request.user)
+                | models.Q(allowed_users__in=[request.user])
+                | models.Q(collaborators__in=[request.user])
+                | models.Q(author=request.user)
             )
             .select_related("author", "category")
             .prefetch_related("media")
         )
+        listings = listings.exclude(
+            models.Q(whitelist_enabled=True)
+            & ~models.Q(allowed_users=request.user)
+            & ~models.Q(author=request.user)
+        )
     else:
         listings = (
-            Listing.objects.filter(status=Listing.Status.ACTIVE)
+            Listing.objects.filter(
+                status=Listing.Status.ACTIVE, whitelist_enabled=False
+            )
             .select_related("author", "category")
             .prefetch_related("media")
         )
@@ -106,17 +130,151 @@ def home(request):
 
 
 @user_passes_test(is_moderator, login_url="home")
+def suspend_user_view(request, pk):
+    user = get_object_or_404(User, pk=pk)
+
+    # don't let mods suspend other mods
+    if user.groups.filter(name="Moderator").exists():
+        messages.error(request, "You cannot suspend another moderator.")
+        return redirect("moderator_dashboard")
+
+    user.is_suspended = True
+    user.save()
+    messages.warning(request, f"{user.profile.display_name} has been suspended.")
+    return redirect("moderator_dashboard")
+
+
+@user_passes_test(is_moderator, login_url="home")
+def reinstate_user_view(request, pk):
+    user = get_object_or_404(User, pk=pk)
+    user.is_suspended = False
+    user.save()
+    messages.success(request, f"{user.profile.display_name} has been reinstated.")
+    return redirect("moderator_dashboard")
+
+
+@user_passes_test(is_moderator, login_url="home")
 def moderator_dashboard(request):
-    return render(request, "marketplace/moderator_dashboard.html")
+    # Summary stats
+    total_listings = Listing.objects.filter(status=Listing.Status.ACTIVE).count()
+    reported_listings_count = Flag.objects.filter(
+        content_type=Flag.ContentType.LISTING,
+        status=Flag.Status.OPEN,
+    ).count()
+    reported_users_count = Flag.objects.filter(
+        content_type=Flag.ContentType.USER,
+        status=Flag.Status.OPEN,
+    ).count()
+
+    today = timezone.now().date()
+    new_users_today = User.objects.filter(date_joined__date=today).count()
+
+    # All user data
+    users = User.objects.select_related("profile").all().order_by("username")
+    user_data = []
+    for u in users:
+        report_count = Flag.objects.filter(flagged_user=u).count()
+        user_data.append(
+            {
+                "user": u,
+                "email": u.email,
+                "is_suspended": u.is_suspended,
+                "is_moderator": u.groups.filter(name="Moderator").exists(),
+                "report_count": report_count,
+            }
+        )
+
+    # Include detailed reports
+    user_reports = (
+        Flag.objects.filter(content_type=Flag.ContentType.USER)
+        .select_related("reporter__profile", "flagged_user__profile")
+        .all()
+    )
+    listing_reports = (
+        Flag.objects.filter(content_type=Flag.ContentType.LISTING)
+        .select_related("reporter__profile", "flagged_listing")
+        .all()
+    )
+
+    context = {
+        "total_listings": total_listings,
+        "reported_listings": reported_listings_count,
+        "reported_users": reported_users_count,
+        "new_users_today": new_users_today,
+        "user_data": user_data,
+        "user_reports": user_reports,
+        "listing_reports": listing_reports,
+    }
+    return render(request, "marketplace/moderator_dashboard.html", context)
 
 
 @login_required
 @require_POST
-def dismiss_ftue_view(request):
+def report_user_view(request, pk):
+    """Allow a logged-in user to report another user."""
+    reported_user = get_object_or_404(User, pk=pk)
+
+    # Don’t allow users to report themselves
+    if request.user == reported_user:
+        messages.error(request, "You cannot report yourself.")
+        return redirect("profile_detail", pk=pk)
+
+    # Prevent duplicate open reports from the same reporter
+    existing_flag = Flag.objects.filter(
+        reporter=request.user,
+        flagged_user=reported_user,
+        status=Flag.Status.OPEN,
+    ).first()
+    if existing_flag:
+        messages.warning(request, "You have already reported this user.")
+        return redirect("profile_detail", pk=pk)
+
+    # Create the new report
+    reason = request.POST.get("reason", "No reason provided")
+    Flag.objects.create(
+        reporter=request.user,
+        flagged_user=reported_user,
+        reason=reason,
+        content_type=Flag.ContentType.USER,
+    )
+
+    messages.success(request, "User has been reported for moderator review.")
+    return redirect("profile_detail", pk=pk)
+
+
+@login_required
+def onboarding_view(request):
     user = request.user
-    if not user.has_dismissed_ftue:
+    if user.has_dismissed_ftue:
+        return redirect("home")
+
+    if request.method == "POST":
+        interests = request.POST.getlist("interests")
+        norms_accepted = request.POST.get("norms_accepted") == "on"
+
+        if not norms_accepted:
+            messages.error(
+                request, "You must agree to the community norms to continue."
+            )
+            return redirect(request.META.get("HTTP_REFERER", "home"))
+
+        profile, created = Profile.objects.get_or_create(user=user)
+
+        if interests:
+            profile.sustainability_interests = ", ".join(interests)
+            profile.save()
+
         user.has_dismissed_ftue = True
         user.save()
+
+        messages.success(
+            request,
+            "Welcome aboard! Let's take a quick tour of the site.",
+            extra_tags="start-tour",
+        )
+
+        return redirect("home")
+
     return redirect("home")
 
 
@@ -131,7 +289,12 @@ def profile_settings_view(request):
 
         if user_form.is_valid() and profile_form.is_valid():
             user_form.save()
-            profile_form.save()
+            profile = profile_form.save(commit=False)
+
+            if profile.use_nickname:
+                profile.display_name = profile.nickname
+            else:
+                profile.display_name = f"{user.first_name} {user.last_name}".strip()
 
             uploaded_file = request.FILES.get("profile_picture")
             if uploaded_file:
@@ -141,12 +304,11 @@ def profile_settings_view(request):
                 new_key = upload_file_to_s3(uploaded_file, "profile_pics")
                 if new_key:
                     profile.profile_picture_key = new_key
-                    profile.save()
                 else:
                     messages.error(
                         request, "There was an error uploading your profile picture."
                     )
-
+            profile.save()
             messages.success(request, "Your profile has been updated successfully!")
             return redirect("profile_settings")
         else:
@@ -214,6 +376,9 @@ def listing_create_view(request):
 def listing_detail_view(request, pk):
     listing = get_object_or_404(Listing, pk=pk)
 
+    if not listing.is_visible_to(request.user):
+        raise Http404("Listing not found")
+
     if listing.status == Listing.Status.HIDDEN_BY_USER:
         if not request.user.is_authenticated or request.user != listing.author:
             messages.error(request, "This listing is not available.")
@@ -235,10 +400,13 @@ def listing_detail_view(request, pk):
             listing.author.profile.profile_picture_key
         )
 
+    flag_form = FlagForm()
+
     context = {
         "listing": listing,
         "media_urls": media_urls,
         "author_profile_picture_url": author_profile_picture_url,
+        "flag_form": flag_form,
     }
     return render(request, "marketplace/listing_detail.html", context)
 
@@ -384,7 +552,7 @@ def message_list_view(request, conversation_id):
     conversation = get_object_or_404(
         Conversation, id=conversation_id, participants=request.user
     )
-    messages = conversation.messages.all()
+    messages = conversation.messages.select_related("sender__profile").all()
     # Mark messages as read
     messages.filter(is_read=False).exclude(sender=request.user).update(is_read=True)
 
@@ -398,13 +566,37 @@ def message_list_view(request, conversation_id):
 
         messages_data.append(
             {
-                "sender": message.sender.username,
+                "sender_id": str(message.sender.id),
+                "sender_display_name": message.sender.profile.display_name,
                 "content": message.content,
                 "timestamp": message.timestamp.isoformat(),
                 "profile_picture_url": profile_picture_url,
             }
         )
     return JsonResponse({"messages": messages_data})
+
+
+@login_required
+def unread_notifications_view(request):
+    """Return unread messages (not sent by the current user) grouped by conversation.
+    Minimal JSON used by client-side polling to show toast notifications.
+    """
+    unread = []
+    conversations = request.user.conversations.all()
+    for conv in conversations:
+        msgs = conv.messages.filter(is_read=False).exclude(sender=request.user)
+        if msgs.exists():
+            last = msgs.order_by("-timestamp").select_related("sender__profile").first()
+            unread.append(
+                {
+                    "conversation_id": str(conv.id),
+                    "sender": last.sender.profile.display_name,
+                    "content": last.content,
+                    "timestamp": last.timestamp.isoformat(),
+                }
+            )
+
+    return JsonResponse({"unread": unread})
 
 
 @login_required
@@ -428,3 +620,87 @@ def start_conversation_view(request, listing_id):
         conversation.participants.add(*participants)
 
     return redirect("conversation_list", conversation_id=conversation.id)
+
+
+@login_required
+def delete_account_view(request):
+    if request.method == "POST":
+        user = request.user
+
+        # Delete S3 profile picture (if any)
+        if hasattr(user, "profile") and user.profile.profile_picture_key:
+            delete_file_from_s3(user.profile.profile_picture_key)
+
+        # Delete the user (cascades to related objects)
+        user.delete()
+
+        # Log them out
+        logout(request)
+
+        messages.success(
+            request, "Your account and all associated data have been deleted."
+        )
+        return redirect("home")
+
+    return render(request, "marketplace/confirm_delete_account.html")
+
+
+@login_required
+@require_POST
+def flag_listing_view(request, pk):
+    listing = get_object_or_404(Listing, pk=pk)
+    form = FlagForm(request.POST)
+
+    if form.is_valid():
+        existing_flag = Flag.objects.filter(
+            reporter=request.user,
+            flagged_listing=listing,
+            status=Flag.Status.OPEN,
+        ).first()
+
+        if existing_flag:
+            messages.warning(request, "You have already flagged this listing.")
+            return redirect("listing_detail", pk=pk)
+
+        flag = form.save(commit=False)
+        flag.reporter = request.user
+        flag.flagged_listing = listing
+        flag.content_type = Flag.ContentType.LISTING
+        flag.save()
+
+        messages.success(request, "The listing has been flagged for review.")
+
+    else:
+        messages.error(
+            request, "There was an error flagging the listing. Please try again."
+        )
+
+    return redirect("listing_detail", pk=listing.pk)
+
+
+@user_passes_test(is_moderator, login_url="home")
+@require_POST
+def dismiss_listing_flag_view(request, pk):
+    flag = get_object_or_404(Flag, pk=pk, content_type=Flag.ContentType.LISTING)
+    flag.status = Flag.Status.RESOLVED
+    flag.save()
+
+    messages.success(request, "The flag has been dismissed.")
+
+    return redirect("moderator_dashboard")
+
+
+@user_passes_test(is_moderator, login_url="home")
+@require_POST
+def moderator_hide_listing_view(request, pk):
+    listing = get_object_or_404(Listing, pk=pk)
+    listing.status = Listing.Status.HIDDEN_BY_MODERATOR
+    listing.save()
+
+    Flag.objects.filter(flagged_listing=listing, status=Flag.Status.OPEN).update(
+        status=Flag.Status.RESOLVED
+    )
+
+    messages.warning(request, f'The listing "{listing.title}" has been hidden.')
+
+    return redirect("moderator_dashboard")

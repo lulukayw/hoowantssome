@@ -5,55 +5,242 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <meta name="keywords"
-              content="marketplace, buy, sell, lend, products, online, commerce" />
-        <meta name="description"
-              content="Marketplace - Buy, sell, lend products online easily and securely." />
         <title>Marketplace</title>
+        <link href="https://unpkg.com/intro.js/minified/introjs.min.css"
+              rel="stylesheet" />
+        <script src="https://unpkg.com/intro.js/minified/intro.min.js"></script>
         {% tailwind_css %}
+        <style>
+            .modal-open {
+                overflow: hidden;
+            }
+        </style>
     </head>
-    <body>
+    <body class="{% if request.user.is_authenticated and not request.user.has_dismissed_ftue %}modal-open{% endif %}">
         {% include "partials/navbar.html" %}
         <div id="global-notification"
              class="fixed bottom-4 right-4 z-50 flex flex-col items-end space-y-2 pointer-events-none"></div>
-        <main>
+        <main id="latest-listings">
             <main>
-                {# Messages are rendered as JS notifications below (so we don't show duplicate inline alerts) #}
                 {% block content %}{% endblock %}
             </main>
-        </main>
-        <script src="{% static 'js/notifications.js' %}"></script>
-        {# Render messages into DOM (hidden) and use pure JS to pick them up. This avoids embedding template tags inside JS. #}
-        <div id="django-messages" class="sr-only" aria-hidden="true">
-            {% if messages %}
-                {% for message in messages %}
-                    <span class="django-message" data-tags="{{ message.tags|default:'' }}">{{ message }}</span>
-                {% endfor %}
-            {% endif %}
-        </div>
-        <script>
-        // Pure JS (no Django tags) — reads hidden message elements and shows notifications
-        (function(){
-            try {
-                if (typeof window.showNotification !== 'function') return;
-                var container = document.getElementById('django-messages');
-                if (!container) return;
-                var spans = container.querySelectorAll('.django-message');
-                spans.forEach(function(span){
-                    var text = span.textContent || '';
-                    var tags = span.getAttribute('data-tags') || '';
-                    var type = 'message';
-                    try {
-                        if (tags.indexOf('success') !== -1) type = 'success';
-                        else if (tags.indexOf('info') !== -1) type = 'message';
-                        else if (tags.indexOf('error') !== -1) type = 'sale';
-                    } catch (e) { /* ignore */ }
-                    window.showNotification(text, type, 4000);
-                });
-                // Optionally remove the container so screen readers don't read duplicates
-                // container.remove();
-            } catch (e) { /* fail silently */ }
+            <script src="{% static 'js/notifications.js' %}"></script>
+            <script>
+        // Ensure global variable exists; conversation pages will override this when present.
+        window.currentConversationId = window.currentConversationId || null;
+
+        // Poll unread notifications and show toast if the user isn't viewing that conversation.
+        (function () {
+            async function pollUnread() {
+                try {
+                    const resp = await fetch('/conversations/unread_notifications/');
+                    const data = await resp.json();
+                    if (!data || !Array.isArray(data.unread)) return;
+                    data.unread.forEach(item => {
+                        // skip toasts for the conversation currently open
+                        if (window.currentConversationId && String(window.currentConversationId) === String(item.conversation_id)) return;
+
+                        // key used to de-duplicate notifications across polls and page navigations
+                        const key = 'notif:' + item.conversation_id + ':' + item.timestamp;
+
+                        // sessionStorage check: if we've already shown this notification this browser session, skip it
+                        try {
+                            if (sessionStorage.getItem(key)) return;
+                        } catch (e) { } 
+
+                        const text = item.sender + ': ' + item.content;
+                        const el = window.showNotification(text, 'message', 4000);
+                        try { sessionStorage.setItem(key, '1'); } catch (e) { /* ignore */ }
+                    });
+                } catch (e) { /* fail silently */ }
+            }
+
+            // Poll immediately and then every 5s
+            pollUnread();
+            setInterval(pollUnread, 5000);
         })();
-        </script>
-    </body>
-</html>
+            </script>
+            {# Render messages into DOM (hidden) and use pure JS to pick them up. This avoids embedding template tags inside JS. #}
+            <div id="django-messages" class="sr-only" aria-hidden="true">
+                {% if messages %}
+                    {% for message in messages %}
+                        <span class="django-message" data-tags="{{ message.tags|default:'' }}">{{ message }}</span>
+                    {% endfor %}
+                {% endif %}
+            </div>
+            <script>
+      (function () {
+        try {
+          if (typeof window.showNotification !== "function") return;
+          var container = document.getElementById("django-messages");
+          if (!container) return;
+          var spans = container.querySelectorAll(".django-message");
+          spans.forEach(function (span) {
+            var text = span.textContent || "";
+            var tags = span.getAttribute("data-tags") || "";
+            var type = "message";
+            try {
+              if (tags.indexOf("success") !== -1) type = "success";
+              else if (tags.indexOf("info") !== -1) type = "message";
+              else if (tags.indexOf("error") !== -1) type = "sale";
+            } catch (e) {}
+            window.showNotification(text, type, 4000);
+          });
+        } catch (e) {}
+      })();
+            </script>
+            {% if request.user.is_authenticated and not request.user.has_dismissed_ftue %}
+                <div id="onboarding-modal"
+                     style="position: fixed;
+                            top: 0;
+                            left: 0;
+                            right: 0;
+                            bottom: 0;
+                            background-color: rgba(0, 0, 0, 0.6);
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            z-index: 50"
+                     aria-modal="true"
+                     role="dialog">
+                    <div class="bg-white rounded-xl shadow-2xl p-8 w-11/12 max-w-lg text-center transform transition-all">
+                        <h2 class="text-2xl font-bold text-gray-800 mb-2">Welcome to HooWantsSome!</h2>
+                        <p class="text-gray-600 mb-6">Let’s quickly personalize your experience to get you started.</p>
+                        <form method="POST" action="{% url 'onboarding' %}" id="onboarding-form">
+                            {% csrf_token %}
+                            <fieldset class="text-left mb-6">
+                                <legend class="font-semibold text-gray-700 mb-3 text-center">1. Choose your sustainability interests</legend>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
+                                    <label class="flex items-center p-2 rounded-md hover:bg-gray-50">
+                                        <input type="checkbox"
+                                               name="interests"
+                                               value="Recycling"
+                                               class="h-5 w-5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                        <span class="ml-3 text-gray-700">Recycling</span>
+                                    </label>
+                                    <label class="flex items-center p-2 rounded-md hover:bg-gray-50">
+                                        <input type="checkbox"
+                                               name="interests"
+                                               value="Energy Saving"
+                                               class="h-5 w-5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                        <span class="ml-3 text-gray-700">Energy Saving</span>
+                                    </label>
+                                    <label class="flex items-center p-2 rounded-md hover:bg-gray-50">
+                                        <input type="checkbox"
+                                               name="interests"
+                                               value="Community Cleanup"
+                                               class="h-5 w-5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                        <span class="ml-3 text-gray-700">Community Cleanup</span>
+                                    </label>
+                                    <label class="flex items-center p-2 rounded-md hover:bg-gray-50">
+                                        <input type="checkbox"
+                                               name="interests"
+                                               value="Sustainable Fashion"
+                                               class="h-5 w-5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                        <span class="ml-3 text-gray-700">Sustainable Fashion</span>
+                                    </label>
+                                </div>
+                            </fieldset>
+                            <fieldset class="text-left mb-6">
+                                <legend class="font-semibold text-gray-700 mb-3 text-center">2. Agree to Community Norms</legend>
+                                <label class="flex items-center p-3 bg-gray-50 rounded-lg border border-gray-200 hover:border-indigo-500">
+                                    <input type="checkbox"
+                                           name="norms_accepted"
+                                           required
+                                           class="h-5 w-5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                    <span class="ml-4 text-gray-700">I agree to uphold respect and sustainability in our community.</span>
+                                </label>
+                            </fieldset>
+                            <div class="mt-6">
+                                <button type="submit"
+                                        id="onboarding-submit-button"
+                                        class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg transition duration-300 text-lg flex items-center justify-center">
+                                    <span class="button-content flex items-center">
+                                        <span class="button-text">Complete Setup</span>
+                                        <svg class="w-5 h-5 ml-2"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             viewBox="0 0 24 24"
+                                             xmlns="http://www.w3.org/2000/svg">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                                        </svg>
+                                    </span>
+                                    <span class="button-spinner hidden">
+                                        <svg class="animate-spin h-5 w-5 text-white"
+                                             xmlns="http://www.w3.org/2000/svg"
+                                             fill="none"
+                                             viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                                            </path>
+                                        </svg>
+                                    </span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const onboardingForm = document.getElementById('onboarding-form');
+            if (onboardingForm) {
+                onboardingForm.addEventListener('submit', function() {
+                    const submitButton = document.getElementById('onboarding-submit-button');
+                    const buttonContent = submitButton.querySelector('.button-content');
+                    const buttonSpinner = submitButton.querySelector('.button-spinner');
+
+                    submitButton.disabled = true;
+
+                    buttonContent.classList.add('hidden');
+                    buttonSpinner.classList.remove('hidden');
+                });
+            }
+        });
+                </script>
+            {% endif %}
+            <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const tourTrigger = document.querySelector('.django-message[data-tags*="start-tour"]');
+            if (tourTrigger) {
+                const listingsEl = document.querySelector('#listing');
+                const filtersEl = document.querySelector('#filters-form');
+                const createListingEl = document.querySelector('#create-listing-btn');
+                const messagesEl = document.querySelector('#messages-link');
+                const profileEl = document.querySelector('#profile-link');
+
+
+                if (listingsEl && filtersEl && createListingEl && messagesEl && profileEl) {
+                    const intro = introJs();
+                    introJs().setOptions({
+                        steps: [
+                            { title: 'Welcome!', intro: 'You\'re all set up. Let\'s quickly show you around.' },
+                            { element: listingsEl, title: 'Listings', intro: 'This is the main feed where you’ll see all new listings from the community!', position: 'right' },
+                            { element: filtersEl, title: 'Search & Filter', intro: 'You can use this section to search for specific items, filter by category, and sort the results.' },
+                            { element: createListingEl, title: 'Create Listing', intro: 'Click here to create your own listing to sell, lend, or offer a service!' },
+                            { element: messagesEl, title: 'Messages', intro: 'You can check your private conversations with other users here.' },
+                            { element: profileEl, title: 'Your Profile', intro: 'And this is where you can view your profile and update your settings.' },
+                            { title: 'Enjoy!', intro: 'That\'s it! Feel free to start exploring.' }
+                        ],
+                        nextLabel: 'Next →',
+                        prevLabel: '← Back',
+                        doneLabel: 'Got it!',
+                        showBullets: false
+                    })
+                    .onstart(function() {
+                        document.body.classList.add('modal-open');
+                    })
+                    .oncomplete(function() {
+                        document.body.classList.remove('modal-open');
+                    })
+                    .onexit(function() {
+                        document.body.classList.remove('modal-open');
+                    })
+                    .start();
+                } else {
+                    console.error("Could not start tour: one or more target elements are missing.");
+                }
+            }
+        });
+            </script>
+        </body>
+    </html>

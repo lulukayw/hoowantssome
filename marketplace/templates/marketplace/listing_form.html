@@ -1,3 +1,6 @@
+<link href="https://cdn.jsdelivr.net/npm/tom-select/dist/css/tom-select.css"
+      rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/tom-select/dist/js/tom-select.complete.min.js"></script>
 {% extends 'base.html' %}
 {% block content %}
     <div class="max-w-4xl mx-auto p-4 md:p-8">
@@ -93,6 +96,27 @@
                         </div>
                     </div>
                 {% endif %}
+                <div class="divider">Privacy</div>
+                <label class="form-control w-full items-start">
+                    <div class="label">
+                        <span class="label-text">Private / Whitelist</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        {{ form.whitelist_enabled }}
+                        <span class="text-sm">Only specific users may view this listing</span>
+                    </div>
+                    {% for error in form.whitelist_enabled.errors %}<div class="text-error text-sm mt-1">{{ error }}</div>{% endfor %}
+                </label>
+                <label id="allowed-users-container" class="form-control w-full hidden">
+                    <div class="label">
+                        <span class="label-text">Whitelist Users</span>
+                    </div>
+                    {{ form.allowed_users }}
+                    {% for error in form.allowed_users.errors %}<div class="text-error text-sm mt-1">{{ error }}</div>{% endfor %}
+                    <div class="label">
+                        <span class="label-text-alt">Click to select users. Click the X to remove.</span>
+                    </div>
+                </label>
                 <label class="form-control w-full">
                     <div class="label">
                         <span class="label-text">Photos &amp; Videos</span>
@@ -117,6 +141,8 @@ document.addEventListener('DOMContentLoaded', function() {
     const customCategoryContainer = document.getElementById('custom-category-container');
     const listingTypeSelect = document.getElementById('id_listing_type');
     const lendingPeriodContainer = document.getElementById('lending-period-container');
+    const allowedUsersSelect = document.getElementById('id_allowed_users');
+    const collaboratorsSelect = document.getElementById('id_collaborators');
 
     function toggleFields() {
         const selectedCategory = categorySelect.options[categorySelect.selectedIndex].text;
@@ -134,10 +160,56 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
+    function enableTomSelect() {
+        if (allowedUsersSelect && !allowedUsersSelect.classList.contains("ts-initialized")) {
+            new TomSelect(allowedUsersSelect, {
+                plugins: ['remove_button'],
+                maxOptions: 100,
+                hideSelected: true,
+            });
+
+            allowedUsersSelect.classList.add("ts-initialized");
+        }
+    }
+
+    function enableCollaboratorsTomSelect() {
+        if (collaboratorsSelect && !collaboratorsSelect.classList.contains("ts-initialized")) {
+            new TomSelect(collaboratorsSelect, {
+                plugins: ['remove_button'],
+                maxOptions: 100,
+                hideSelected: true,
+            });
+
+            collaboratorsSelect.classList.add("ts-initialized");
+        }
+    }
+
+    const wlCheckbox = document.getElementById('id_whitelist_enabled');
+    const wlContainer = document.getElementById('allowed-users-container');
+
+    function toggleWhitelistUI() {
+        if (wlCheckbox.checked) {
+            wlContainer.classList.remove("hidden");
+            enableTomSelect(); 
+        } else {
+            wlContainer.classList.add("hidden");
+        }
+    }
+
+    if (wlCheckbox) {
+        wlCheckbox.addEventListener('change', toggleWhitelistUI);
+        toggleWhitelistUI();
+    }
+ 
+
     categorySelect.addEventListener('change', toggleFields);
     listingTypeSelect.addEventListener('change', toggleFields);
 
     toggleFields();
+    enableCollaboratorsTomSelect();
+    
+    
+    
 });
     </script>
 {% endblock %}

@@ -112,17 +112,17 @@
                                 <div class="w-12 h-12 rounded-full ring ring-primary ring-offset-base-100 ring-offset-2">
                                     {% if author_profile_picture_url %}
                                         <img src="{{ author_profile_picture_url }}"
-                                             alt="{{ listing.author.username }}'s profile picture"
+                                             alt="{{ listing.author.profile.display_name }}'s profile picture"
                                              class="w-full h-full object-cover" />
                                     {% else %}
                                         <div class="bg-primary text-primary-content rounded-full w-full h-full flex items-center justify-center">
-                                            <span class="text-lg">{{ listing.author.username|slice:":1"|upper }}</span>
+                                            <span class="text-lg">{{ listing.author.profile.display_name|slice:":1"|upper }}</span>
                                         </div>
                                     {% endif %}
                                 </div>
                             </div>
                             <div>
-                                <p class="font-semibold">{{ listing.author.username }}</p>
+                                <p class="font-semibold">{{ listing.author.profile.display_name }}</p>
                                 <a href="{% url 'profile_detail' pk=listing.author.pk %}"
                                    class="link link-hover link-primary text-sm">View Profile</a>
                             </div>
@@ -217,7 +217,7 @@
                                         Delete Listing
                                     </button>
                                 </form>
-                            {% elif user.is_authenticated %}
+                            {% elif user.is_authenticated and user != listing.author %}
                                 <a href="{% url 'start_conversation' listing.id %}"
                                    class="btn btn-primary btn-block">
                                     <svg xmlns="http://www.w3.org/2000/svg"
@@ -233,6 +233,22 @@
                                     </svg>
                                     Message Seller
                                 </a>
+                                <button class="btn btn-warning btn-outline btn-block"
+                                        onclick="flag_modal.showModal()">
+                                    <svg xmlns="http://www.w3.org/2000/svg"
+                                         width="16"
+                                         height="16"
+                                         viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="2"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round">
+                                        <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4-1z"></path>
+                                        <line x1="4" y1="22" x2="4" y2="15"></line>
+                                    </svg>
+                                    Flag Listing
+                                </button>
                             {% else %}
                                 <a href="{% provider_login_url 'google' %}"
                                    class="btn btn-primary btn-block">Login to Message</a>
@@ -243,4 +259,32 @@
             </div>
         </div>
     </div>
+    <!-- Flag Modal -->
+    <dialog id="flag_modal" class="modal">
+        <div class="modal-box">
+            <form method="dialog">
+                <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">✕</button>
+            </form>
+            <h3 class="font-bold text-lg">Flag Listing</h3>
+            <p class="py-4">Please provide a reason for flagging this listing. This will be sent to the moderators for review.</p>
+            <form method="post"
+                  action="{% url 'flag_listing' pk=listing.pk %}"
+                  id="flag-form"
+                  class="space-y-4">
+                {% csrf_token %}
+                <div>
+                    <label for="{{ flag_form.reason.id_for_label }}" class="label">
+                        <span class="label-text">Reason</span>
+                    </label>
+                    {{ flag_form.reason }}
+                </div>
+                <div class="modal-action">
+                    <button type="submit" form="flag-form" class="btn btn-primary">Submit Flag</button>
+                </div>
+            </form>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>close</button>
+        </form>
+    </dialog>
 {% endblock %}
