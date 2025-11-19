@@ -2,15 +2,16 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.http import require_POST
 from django.contrib import messages
-from django.db.models import Q
+from django.db.models import Q, Avg
 from decimal import Decimal, InvalidOperation
 from .models import (
     User,
-    Profile,
     Listing,
     ListingMedia,
     Category,
     Conversation,
+    UserRating,
+    Profile,
     Flag,
 )
 from .forms import UserUpdateForm, ProfileUpdateForm, ListingForm, MessageForm, FlagForm
@@ -328,12 +329,43 @@ def profile_detail_view(request, pk):
     profile_user = get_object_or_404(User, pk=pk)
     profile_picture_url = None
 
+    if (
+        request.method == "POST"
+        and request.user.is_authenticated
+        and request.user != profile_user
+    ):
+        rating_value = request.POST.get("rating")
+        comment_text = request.POST.get("comment")
+
+        if rating_value:
+            UserRating.objects.update_or_create(
+                rated_user=profile_user,
+                rater=request.user,
+                defaults={"rating": rating_value, "comment": comment_text},
+            )
+            messages.success(
+                request, f"Your review for {profile_user.username} has been submitted."
+            )
+            return redirect("profile_detail", pk=profile_user.pk)
+
+    profile_picture_url = None
     if profile_user.profile.profile_picture_key:
         profile_picture_url = generate_presigned_url(
             profile_user.profile.profile_picture_key
         )
 
-    context = {"profile_user": profile_user, "profile_picture_url": profile_picture_url}
+    ratings_received = UserRating.objects.filter(
+        rated_user=profile_user, is_void=False
+    ).order_by("-created_at")
+
+    average_rating = ratings_received.aggregate(avg_rating=Avg("rating"))["avg_rating"]
+
+    context = {
+        "profile_user": profile_user,
+        "profile_picture_url": profile_picture_url,
+        "ratings": ratings_received,
+        "average_rating": average_rating,
+    }
     return render(request, "marketplace/profile_detail.html", context)
 
 
