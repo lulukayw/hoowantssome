@@ -43,12 +43,11 @@ def home(request):
             .select_related("author", "category")
             .prefetch_related("media")
         )
-        if not request.user.is_staff and not is_moderator(request.user):
-            listings = listings.exclude(
-                models.Q(whitelist_enabled=True)
-                & ~models.Q(allowed_users=request.user)
-                & ~models.Q(author=request.user)
-            )
+        listings = listings.exclude(
+            models.Q(whitelist_enabled=True)
+            & ~models.Q(allowed_users=request.user)
+            & ~models.Q(author=request.user)
+        )
     else:
         listings = (
             Listing.objects.filter(
