@@ -69,6 +69,27 @@
                         {% for error in form.lending_period.errors %}<div class="text-error text-sm mt-1">{{ error }}</div>{% endfor %}
                     </label>
                 </div>
+                <div class="divider">Privacy</div>
+                <label class="form-control w-full items-start">
+                    <div class="label">
+                        <span class="label-text">Private / Whitelist</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        {{ form.whitelist_enabled }}
+                        <span class="text-sm">Only specific users may view this listing</span>
+                    </div>
+                    {% for error in form.whitelist_enabled.errors %}<div class="text-error text-sm mt-1">{{ error }}</div>{% endfor %}
+                </label>
+                <label id="allowed-users-container" class="form-control w-full hidden">
+                    <div class="label">
+                        <span class="label-text">Whitelist Users</span>
+                    </div>
+                    {{ form.allowed_users }}
+                    {% for error in form.allowed_users.errors %}<div class="text-error text-sm mt-1">{{ error }}</div>{% endfor %}
+                    <div class="label">
+                        <span class="label-text-alt">Click to select users. Click the X to remove.</span>
+                    </div>
+                </label>
                 <div class="divider">Media</div>
                 {% if existing_media %}
                     <div class="form-control w-full">
@@ -96,27 +117,6 @@
                         </div>
                     </div>
                 {% endif %}
-                <div class="divider">Privacy</div>
-                <label class="form-control w-full items-start">
-                    <div class="label">
-                        <span class="label-text">Private / Whitelist</span>
-                    </div>
-                    <div class="flex items-center gap-3">
-                        {{ form.whitelist_enabled }}
-                        <span class="text-sm">Only specific users may view this listing</span>
-                    </div>
-                    {% for error in form.whitelist_enabled.errors %}<div class="text-error text-sm mt-1">{{ error }}</div>{% endfor %}
-                </label>
-                <label id="allowed-users-container" class="form-control w-full hidden">
-                    <div class="label">
-                        <span class="label-text">Whitelist Users</span>
-                    </div>
-                    {{ form.allowed_users }}
-                    {% for error in form.allowed_users.errors %}<div class="text-error text-sm mt-1">{{ error }}</div>{% endfor %}
-                    <div class="label">
-                        <span class="label-text-alt">Click to select users. Click the X to remove.</span>
-                    </div>
-                </label>
                 <label class="form-control w-full">
                     <div class="label">
                         <span class="label-text">Photos &amp; Videos</span>
