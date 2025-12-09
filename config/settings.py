@@ -29,7 +29,8 @@ SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 APP_ENV = os.getenv("APP_ENV")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv("DEBUG")
+# DEBUG = os.getenv("DEBUG")
+DEBUG = False
 
 ALLOWED_HOSTS = ["*"]
 
@@ -37,10 +38,10 @@ ALLOWED_HOSTS = ["*"]
 # Application definition
 
 # Source / AI Citation
-    # Description: Google authentication integration using django-allauth.
-    # Source:
-    # AI Use: Generated with ChatGPT 5.1 on 2025-11-13.
-    #   Prompt: "Write code to use the google auth api and django-allauth to authenticate users."
+# Description: Google authentication integration using django-allauth.
+# Source:
+# AI Use: Generated with ChatGPT 5.1 on 2025-11-13.
+#   Prompt: "Write code to use the google auth api and django-allauth to authenticate users."
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
