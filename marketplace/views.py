@@ -3,6 +3,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.db.models import Q, Avg
+from django.db.models import Case, When, IntegerField
 from decimal import Decimal, InvalidOperation
 from .models import (
     User,
@@ -19,36 +20,37 @@ from .s3_utils import upload_file_to_s3, generate_presigned_url, delete_file_fro
 import django.db.models as models
 from django.http import Http404, JsonResponse
 from django.contrib.auth import logout
-from django.contrib.auth import get_user_model
 from django.utils import timezone
-
-
-User = get_user_model()
+from decimal import Decimal, InvalidOperation
+from django.contrib import messages
 
 
 def is_moderator(user):
     return user.is_authenticated and user.groups.filter(name="Moderator").exists()
 
 
+# Source / AI Citation
+# Description: Django view for marketplace home page, including listing filtering, sorting, and thumbnail generation.
+# Source:
+# AI Use: Generated with Gemini CLI on 2025-11-02.
+#   Prompt: "Write a Django view to display marketplace listings with filters for category, type, price, and search query. Include sorting options."
+# Notes: The listing filtering logic has been modified a few times since initial AI generated version.
 def home(request):
     if request.user.is_authenticated:
+        q = models.Q(status=Listing.Status.ACTIVE)
+        q |= models.Q(status=Listing.Status.HIDDEN_BY_USER, author=request.user)
+        q |= models.Q(allowed_users__in=[request.user])
+        q |= models.Q(collaborators__in=[request.user])
+
+        if is_moderator(request.user):
+            q |= models.Q(status=Listing.Status.HIDDEN_BY_MODERATOR)
+
         listings = (
-            Listing.objects.filter(
-                models.Q(status=Listing.Status.ACTIVE)
-                | models.Q(status=Listing.Status.HIDDEN_BY_USER, author=request.user)
-                | models.Q(allowed_users__in=[request.user])
-                | models.Q(collaborators__in=[request.user])
-                | models.Q(author=request.user)
-            )
+            Listing.objects.filter(q)
             .select_related("author", "category")
             .prefetch_related("media")
+            .distinct()
         )
-        if not request.user.is_staff and not is_moderator(request.user):
-            listings = listings.exclude(
-                models.Q(whitelist_enabled=True)
-                & ~models.Q(allowed_users=request.user)
-                & ~models.Q(author=request.user)
-            )
     else:
         listings = (
             Listing.objects.filter(
@@ -77,12 +79,27 @@ def home(request):
         listings = listings.filter(listing_type=listing_type)
 
     try:
-        if min_price:
-            listings = listings.filter(price__gte=Decimal(min_price))
-        if max_price:
-            listings = listings.filter(price__lte=Decimal(max_price))
-    except InvalidOperation:
-        pass
+        min_price_val = Decimal(min_price) if min_price != "" else None
+        max_price_val = Decimal(max_price) if max_price != "" else None
+    except (InvalidOperation, ValueError):
+        min_price_val = max_price_val = None
+        messages.warning("Please enter a valid numeric value for prices.")
+
+    # ensure min is less than max
+    if (
+        min_price_val is not None
+        and max_price_val is not None
+        and min_price_val > max_price_val
+    ):
+        messages.warning(request, "Minimum price cannot be greater than maximum price.")
+        # Skip filtering
+        min_price_val = None
+        max_price_val = None
+    else:
+        if min_price_val is not None:
+            listings = listings.filter(price__gte=min_price_val)
+        if max_price_val is not None:
+            listings = listings.filter(price__lte=max_price_val)
 
     if sort == "price_asc":
         listings = listings.order_by("price")
@@ -190,12 +207,29 @@ def moderator_dashboard(request):
     user_reports = (
         Flag.objects.filter(content_type=Flag.ContentType.USER)
         .select_related("reporter__profile", "flagged_user__profile")
-        .all()
+        .annotate(
+            status_order=Case(
+                When(status=Flag.Status.OPEN, then=0),
+                When(status=Flag.Status.RESOLVED, then=1),
+                default=2,
+                output_field=IntegerField(),
+            )
+        )
+        .order_by("status_order", "-created_at")
     )
+
     listing_reports = (
         Flag.objects.filter(content_type=Flag.ContentType.LISTING)
         .select_related("reporter__profile", "flagged_listing")
-        .all()
+        .annotate(
+            status_order=Case(
+                When(status=Flag.Status.OPEN, then=0),
+                When(status=Flag.Status.RESOLVED, then=1),
+                default=2,
+                output_field=IntegerField(),
+            )
+        )
+        .order_by("status_order", "-created_at")
     )
 
     context = {
@@ -209,6 +243,10 @@ def moderator_dashboard(request):
     }
     return render(request, "marketplace/moderator_dashboard.html", context)
 
+
+# AI Use: Generated with ChatGPT 5.1 on 10/19/2025
+# Prompt: Generate a class in views.py that can allow users to report others
+# Notes: Mainly utilized for for edge cases like users reporting themselves or duplicate reports
 
 @login_required
 @require_POST
@@ -280,6 +318,12 @@ def onboarding_view(request):
     return redirect("home")
 
 
+# Source / AI Citation
+# Description: Django views for profile settings update and profile detail display, including profile picture upload via S3 and user ratings.
+# Source:
+# AI Use: Generated with Gemini CLI on 2025-11-02.
+#   Prompt: "Write Django views for updating user profile settings, uploading profile pictures to S3."
+# Notes: Modified to support nickname display, error handling, and S3 integration. Displaying ratings was added later.
 @login_required
 def profile_settings_view(request):
     user = request.user
@@ -312,7 +356,7 @@ def profile_settings_view(request):
                     )
             profile.save()
             messages.success(request, "Your profile has been updated successfully!")
-            return redirect("profile_settings")
+            return redirect("profile_detail", pk=user.pk)
         else:
             messages.error(request, "Please correct the errors below.")
     else:
@@ -338,6 +382,12 @@ def profile_detail_view(request, pk):
         rating_value = request.POST.get("rating")
         comment_text = request.POST.get("comment")
 
+        # AI Citation
+        # Description: Rating Submission Logic
+        # Source: Gemini 2.5 Pro Model
+        #   (aistudio.google.com)
+        # AI Use: Generated with Gemini on 2025-11-14.
+        #   Prompt: "How should I handle user rating submission in views.py"
         if rating_value:
             UserRating.objects.update_or_create(
                 rated_user=profile_user,
@@ -432,14 +482,46 @@ def listing_detail_view(request, pk):
         author_profile_picture_url = generate_presigned_url(
             listing.author.profile.profile_picture_key
         )
+        # AI Citation
+        # Description: Flagged Already Button Logic
+        # Source: Gemini 2.5 Pro Model
+        #   (aistudio.google.com)
+        # AI Use: Generated with Gemini on 2025-12-01.
+        #   Prompt: "How do I check if a user has already flagged a listing in Django views.py"
+
+    user_has_flagged = False
+    if request.user.is_authenticated:
+        user_has_flagged = Flag.objects.filter(
+            reporter=request.user, flagged_listing=listing, status=Flag.Status.OPEN
+        ).exists()
 
     flag_form = FlagForm()
+
+    # Prepare collaborators info with presigned profile picture URLs
+    collaborators_info = []
+    for collaborator in listing.collaborators.all():
+        profile = getattr(collaborator, "profile", None)
+        if profile and profile.profile_picture_key:
+            profile_picture_url = generate_presigned_url(profile.profile_picture_key)
+        else:
+            profile_picture_url = None
+        collaborators_info.append(
+            {
+                "pk": collaborator.pk,
+                "display_name": profile.display_name
+                if profile
+                else collaborator.username,
+                "profile_picture_url": profile_picture_url,
+            }
+        )
 
     context = {
         "listing": listing,
         "media_urls": media_urls,
         "author_profile_picture_url": author_profile_picture_url,
         "flag_form": flag_form,
+        "user_has_flagged": user_has_flagged,
+        "collaborators_info": collaborators_info,
     }
     return render(request, "marketplace/listing_detail.html", context)
 
@@ -660,6 +742,11 @@ def delete_account_view(request):
     if request.method == "POST":
         user = request.user
 
+        # Delete all conversations the user is a part of
+        conversations = Conversation.objects.filter(participants=user)
+        for conversation in conversations:
+            conversation.delete()
+
         # Delete S3 profile picture (if any)
         if hasattr(user, "profile") and user.profile.profile_picture_key:
             delete_file_from_s3(user.profile.profile_picture_key)
@@ -678,6 +765,12 @@ def delete_account_view(request):
     return render(request, "marketplace/confirm_delete_account.html")
 
 
+# Source / AI Citation
+# Description: Django views for flagging marketplace listings and handling flag status updates by moderators.
+# Source:
+# AI Use: Generated with Gemini CLI on 2025-11-16.
+#   Prompt: "Write Django views to allow users to flag listings for moderator review and for moderators to resolve flags and hide listings."
+# Notes: Modified to align with appropriate models.
 @login_required
 @require_POST
 def flag_listing_view(request, pk):

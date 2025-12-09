@@ -1,7 +1,17 @@
+# AI Use: Generated with ChatGPT on 10/23/2025
+# Prompt: Help me generate a form for users to generate listings
+# Notes: Utilized specifically for listingformclass
+
 from django import forms
 from .models import User, Profile, Listing, Category, Message, Flag
 
 
+# Source / AI Citation
+# Description: Django ModelForms for updating user and profile information.
+# Source:
+# AI Use: Generated with Gemini CLI on 2025-11-02.
+#   Prompt: "Write Django ModelForms for updating user and profile fields."
+# Notes: Modified to match custom user and profile models, and to change some of the form widgets to be correct text input field. Added nickname later on.
 class UserUpdateForm(forms.ModelForm):
     class Meta:
         model = User
@@ -102,7 +112,12 @@ class ListingForm(forms.ModelForm):
         help_text="Users who collaborated on this listing.",
     )
 
-    # if whitelist_enabled is checked, show the whitelist field
+    # Source / AI Citation
+    # Description: Whitelist functionality for marketplace listings.
+    # Source:
+    # AI Use: Generated with ChatGPT 5.1 on 2025-11-13.
+    #   Prompt: "Write code to filter marketplace listings based on whitelist."
+    # Notes: The listing filtering logic has been modified a few times since initial AI generated version.
     whitelist_enabled = forms.BooleanField(
         required=False,
         label="Enable whitelist (private listing)",
@@ -167,6 +182,7 @@ class ListingForm(forms.ModelForm):
                 attrs={
                     "class": "input input-bordered w-full",
                     "placeholder": "Leave blank if free",
+                    "step": "1.00",
                 }
             ),
             "lending_period": forms.Select(
@@ -192,6 +208,12 @@ class ListingForm(forms.ModelForm):
                 self.instance.allowed_users.remove(user)
 
 
+# Source / AI Citation
+# Description: Django ModelForm for sending messages in marketplace conversations, using a custom textarea widget.
+# Source:
+# AI Use: Generated with Gemini CLI on 2025-11-02.
+#   Prompt: "Write a Django ModelForm for sending messages in a conversation, with a styled textarea widget for message content."
+# Notes: Modified to match project message model and follow similar style and colors to current daisy-ui theme and components.
 class MessageForm(forms.ModelForm):
     class Meta:
         model = Message
@@ -206,6 +228,12 @@ class MessageForm(forms.ModelForm):
         }
 
 
+# Source / AI Citation
+# Description: Django ModelForm for flagging listings or users, with a custom textarea widget for the reason field.
+# Source:
+# AI Use: Generated with Gemini CLI on 2025-11-16.
+#   Prompt: "Write a Django ModelForm for flagging listings or users, using a styled textarea widget for the reason field."
+# Notes: Modified to match project flag model and follow similar style and colors to current daisy-ui theme and components.
 class FlagForm(forms.ModelForm):
     class Meta:
         model = Flag

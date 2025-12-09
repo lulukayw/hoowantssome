@@ -1,3 +1,9 @@
+# Source / AI Citation
+# Description: AWS S3 utility functions for file upload, download, and management.
+# Source:
+# AI Use: Generated with Gemini CLI on 2025-11-02.
+#   Prompt: "Write Python utility functions for uploading and downloading files to AWS S3 using boto3, with error handling."
+# Notes: Modified to use configuration from settings
 import boto3
 import uuid
 from django.conf import settings

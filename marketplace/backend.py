@@ -1,11 +1,11 @@
+# AI Use: Generated with ChatGPT on 11/9/2025
+# Prompt: Generate a file that can block suspended users 
+# Notes: Mainly used for getattr function
+
 from django.contrib.auth.backends import ModelBackend
 
 
 class ActiveUserBackend(ModelBackend):
-    """
-    Custom backend that prevents suspended users from logging in.
-    Works safely even before models are fully loaded.
-    """
 
     def user_can_authenticate(self, user):
         # Call the parent first

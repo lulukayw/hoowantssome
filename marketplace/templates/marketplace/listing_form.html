@@ -2,6 +2,7 @@
       rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/tom-select/dist/js/tom-select.complete.min.js"></script>
 {% extends 'base.html' %}
+{% load form_extras %}
 {% block content %}
     <div class="max-w-4xl mx-auto p-4 md:p-8">
         <h1 class="text-4xl font-bold mb-8 text-center">{{ form_title }}</h1>
@@ -75,7 +76,7 @@
                         <span class="label-text">Private / Whitelist</span>
                     </div>
                     <div class="flex items-center gap-3">
-                        {{ form.whitelist_enabled }}
+                        {{ form.whitelist_enabled|add_class:"toggle toggle-secondary" }}
                         <span class="text-sm">Only specific users may view this listing</span>
                     </div>
                     {% for error in form.whitelist_enabled.errors %}<div class="text-error text-sm mt-1">{{ error }}</div>{% endfor %}
@@ -187,6 +188,11 @@ document.addEventListener('DOMContentLoaded', function() {
     const wlCheckbox = document.getElementById('id_whitelist_enabled');
     const wlContainer = document.getElementById('allowed-users-container');
 
+    // Source / AI Citation
+    // Description: Whitelist functionality for marketplace listings.
+    // Source:
+    // AI Use: Generated with ChatGPT 5.1 on 2025-11-13.
+    //   Prompt: "Write whitelist functionality for marketplace html form, and connect to tom select."
     function toggleWhitelistUI() {
         if (wlCheckbox.checked) {
             wlContainer.classList.remove("hidden");

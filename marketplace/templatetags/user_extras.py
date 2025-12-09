@@ -1,3 +1,9 @@
+# Source / AI Citation
+# Description: Django template tags for generating profile picture URLs using S3 and filtering user lists in templates.
+# Source:
+# AI Use: Generated with Gemini CLI on 2025-11-02.
+#   Prompt: "Write Django template tags to get a user's profile picture URL from S3 using a utility function, and to filter a user out of a user list for template rendering."
+# Notes:
 from django import template
 from marketplace.s3_utils import generate_presigned_url
 

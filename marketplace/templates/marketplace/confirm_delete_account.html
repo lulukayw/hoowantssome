@@ -1,14 +1,45 @@
+<!-- 
+                # AI Citation
+                # Description: Delete Account Confirmation Page
+                # Source: Gemini 2.5 Pro Model
+                #   (aistudio.google.com)
+                # AI Use: Generated with Gemini on 2025-11-29.
+                #   Prompt: "How should I make a delete account confirmation page in html"    
+-->
+
 {% extends "base.html" %}
 {% block content %}
-    <div class="container mt-5">
-        <h2>Delete Account</h2>
-        <p>
-            Are you sure you want to delete your account? This action is <strong>permanent</strong> and will remove all your listings, messages, and profile data.
-        </p>
-        <form method="post">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-danger">Yes, delete my account</button>
-            <a href="{% url 'profile_settings' %}" class="btn btn-secondary">Cancel</a>
-        </form>
+    <div class="min-h-[60vh] flex items-center justify-center p-4">
+        <div class="card bg-base-100 shadow-xl w-full max-w-lg border border-error">
+            <div class="card-body text-center">
+                <div class="mx-auto mb-4 text-error">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                </div>
+                
+                <h2 class="card-title text-2xl justify-center mb-2">Are you absolutely sure?</h2>
+                
+                <p class="mb-6 text-base-content/80">
+                    This action is <strong>permanent</strong>. It will delete your Personal Account and all of its data, including:
+                </p>
+                
+                <ul class="text-left bg-base-200 p-4 rounded-lg mb-6 text-sm space-y-2">
+                    <li class="flex items-center gap-2">❌ All your active listings</li>
+                    <li class="flex items-center gap-2">❌ Your chat history and messages</li>
+                    <li class="flex items-center gap-2">❌ Your profile and reputation</li>
+                </ul>
+
+                <form method="post" class="flex flex-col gap-3">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-error w-full text-white">
+                        Yes, permanently delete my account
+                    </button>
+                    <a href="{% url 'profile_settings' %}" class="btn btn-ghost w-full">
+                        Cancel, keep my account
+                    </a>
+                </form>
+            </div>
+        </div>
     </div>
 {% endblock %}

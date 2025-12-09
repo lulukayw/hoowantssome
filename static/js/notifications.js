@@ -1,3 +1,9 @@
+// Source / AI Citation
+// Description: Toast notification helper (showNotification) for Django/Tailwind project.
+// AI Use: Generated with GitHub Copilot (GPT-4.1) on 2025-10-23.
+// Prompt Summary: Help with my implementation of a JS function to show a toast notification.
+// Notes: Modified for auto-dismiss, close button, and Tailwind styling
+
 // Usage: showNotification('Hello', 'message'|'success'|'sale', 3000)
 (function () {
   function createNotification(message, type, duration) {

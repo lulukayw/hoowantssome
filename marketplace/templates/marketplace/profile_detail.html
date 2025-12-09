@@ -1,3 +1,8 @@
+<!-- AI Use: ChatGPT generation on 11/8/2025
+Prompt: Add an ability for users to edit their profile and make the profile look clean and aesthetic
+Note: code generation was used mainly add small additional feature
+-->
+
 {% extends 'base.html' %}
 {% load user_extras %}
 {% block content %}
@@ -18,6 +23,18 @@
                     {% endif %}
                 </div>
                 <h2 class="card-title text-3xl">{{ profile_user.profile.display_name }}</h2>
+
+
+                <!-- 
+                # AI Citation
+                # Description: User Rating Display Section
+                # Source: Gemini 2.5 Pro Model
+                #   (aistudio.google.com)
+                # AI Use: Generated with Gemini on 2025-11-14.
+                #   Prompt: "How to display user overall rating in stars, average rating, and show a list of reviews in html"   
+                -->
+                    
+
                 <!-- overall rating -->
                 <div class="divider my-6">Overall Rating</div>
                 {% if average_rating %}
@@ -135,7 +152,7 @@
                                 {% endif %}
                                 <div class="chat-header">
                                     <a href="{% url 'profile_detail' rating.rater.pk %}"
-                                       class="link link-hover">{{ rating.rater.username }}</a>
+                                        class="link link-hover">{{ rating.rater.profile.display_name }}</a>
                                     <time class="text-xs opacity-50 ml-2">{{ rating.created_at|date:"M d, Y" }}</time>
                                 </div>
                                 <div class="chat-bubble">

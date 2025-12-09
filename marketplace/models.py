@@ -1,8 +1,15 @@
+# Source / AI Citation
+# Description: Django models for user accounts, profiles, organizations, listings, conversations, messaging, flags, ratings, and notifications.
+# Source:
+# AI Use: Generated with Gemini CLI on 2025-11-02.
+#   Prompt: "Write Django model classes for a marketplace app, including custom user model, profile, organization with membership and permissions, listing with categories and media, conversation and messaging, flagging system, user ratings, and notifications. Use UUIDs for primary keys, support organization-level permissions, listing whitelists, and profile nicknames."
+# Notes: Removed status field of user model, edited help texts, and made other small changes to the data type of model columns.
 import uuid
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.conf import settings
 from django.apps import apps
+from django.core.validators import MinValueValidator
 
 
 class User(AbstractUser):
@@ -120,6 +127,10 @@ class Category(models.Model):
         verbose_name_plural = "Categories"
 
 
+
+# AI Use: Generated with ChatGPT 5.1 on 10/23/2025
+# Prompt: Generate a listing model that has the following categories: Listing type, lending period, status, categories, collaborators.
+
 class Listing(models.Model):
     class ListingType(models.TextChoices):
         SELL = "SELL", "Sell"
@@ -169,8 +180,10 @@ class Listing(models.Model):
     price = models.DecimalField(
         max_digits=10,
         decimal_places=2,
-        null=True,
-        blank=True,
+        validators=[MinValueValidator(0)],
+        null=False,
+        blank=False,
+        default=0,
         help_text="Price for selling or the rate for lending/services.",
     )
     lending_period = models.CharField(
@@ -240,6 +253,12 @@ class ListingMedia(models.Model):
         return f"{self.get_media_type_display()} for {self.listing.title}"
 
 
+# AI Citation
+# Description: Messaging System Models
+# Source: Gemini 2.5 Pro Model
+#   (aistudio.google.com)
+# AI Use: Generated with Gemini on 2025-10-24.
+#   Prompt: "How do I implement messaging system models, including conversation list, message list, and starting conversations in model.py"
 class Conversation(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     participants = models.ManyToManyField(

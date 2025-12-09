@@ -36,6 +36,11 @@ ALLOWED_HOSTS = ["*"]
 
 # Application definition
 
+# Source / AI Citation
+    # Description: Google authentication integration using django-allauth.
+    # Source:
+    # AI Use: Generated with ChatGPT 5.1 on 2025-11-13.
+    #   Prompt: "Write code to use the google auth api and django-allauth to authenticate users."
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -54,7 +59,7 @@ INSTALLED_APPS = [
     "tailwind",
     "theme",
     # our apps
-    "marketplace",
+    "marketplace.apps.MarketplaceConfig",
 ]
 
 LOGIN_REDIRECT_URL = "/"
@@ -200,9 +205,6 @@ AUTH_USER_MODEL = "marketplace.User"
 SOCIALACCOUNT_AUTO_SIGNUP = True
 SOCIALACCOUNT_LOGIN_ON_GET = True
 ACCOUNT_LOGOUT_ON_GET = True
-
-if os.name == "nt":  # for Windows
-    NPM_BIN_PATH = os.getenv("NPM_BIN_PATH")
 
 TAILWIND_APP_NAME = "theme"
 

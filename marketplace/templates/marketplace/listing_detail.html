@@ -127,6 +127,41 @@
                                    class="link link-hover link-primary text-sm">View Profile</a>
                             </div>
                         </div>
+                        <!-- Source / AI Citation
+                        Description: Collaborators UI section for listing detail page, showing avatars and names.
+                        AI Use: Generated with GitHub Copilot (GPT-4.1) on 2025-12-06.
+                        Prompt Summary: Edit template to display collaborators with correct profile pictures.
+                        Notes: Uses context variable collaborators_info for avatars and display names.
+                        -->
+                        {% if collaborators_info %}
+                        <div class="mt-4">
+                            <h2 class="font-bold text-base mb-2">Collaborators</h2>
+                            <div class="flex flex-wrap gap-4">
+                                {% for collaborator in collaborators_info %}
+                                    <div class="flex items-center gap-2">
+                                        <div class="avatar">
+                                            <div class="w-8 h-8 rounded-full ring ring-primary ring-offset-base-100 ring-offset-2">
+                                                {% if collaborator.profile_picture_url %}
+                                                    <img src="{{ collaborator.profile_picture_url }}"
+                                                         alt="{{ collaborator.display_name }}'s profile picture"
+                                                         class="w-full h-full object-cover" />
+                                                {% else %}
+                                                    <div class="bg-primary text-primary-content rounded-full w-full h-full flex items-center justify-center">
+                                                        <span class="text-sm">{{ collaborator.display_name|slice:":1"|upper }}</span>
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <p class="font-medium text-sm">{{ collaborator.display_name }}</p>
+                                            <a href="{% url 'profile_detail' pk=collaborator.pk %}"
+                                               class="link link-hover link-primary text-xs">View Profile</a>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
                         <div class="card-actions flex-col gap-2 mt-6">
                             {% if user.is_authenticated and user == listing.author %}
                                 <div class="flex gap-2 w-full">
@@ -233,7 +268,8 @@
                                     </svg>
                                     Message Seller
                                 </a>
-                                <button class="btn btn-warning btn-outline btn-block"
+                                {% if not user_has_flagged %}
+                                    <button class="btn btn-warning btn-outline btn-block"
                                         onclick="flag_modal.showModal()">
                                     <svg xmlns="http://www.w3.org/2000/svg"
                                          width="16"
@@ -249,10 +285,32 @@
                                     </svg>
                                     Flag Listing
                                 </button>
-                            {% else %}
-                                <a href="{% provider_login_url 'google' %}"
-                                   class="btn btn-primary btn-block">Login to Message</a>
+                                {% else %}
+                                <!-- 
+                                # AI Citation
+                                # Description: Unclickable Flagged Already Button.
+                                # Source: Gemini 2.5 Pro Model
+                                #   (aistudio.google.com)
+                                # AI Use: Generated with Gemini on 2025-12-01.
+                                #   Prompt: "How should I style a button in html showing that a listing was already flagged by the user."    
+                                -->
+                                <button class="btn btn-warning btn-block" disabled>
+                                    <svg xmlns="http://www.w3.org/2000/svg"
+                                         width="16"
+                                         height="16"
+                                         viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="2"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round">
+                                        <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4-1z"></path>
+                                        <line x1="4" y1="22" x2="4" y2="15"></line>
+                                    </svg>
+                                    Listing Flagged
+                                </button>
                             {% endif %}
+                            {% endif %}    
                         </div>
                     </div>
                 </div>

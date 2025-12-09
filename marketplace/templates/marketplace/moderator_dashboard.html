@@ -1,3 +1,7 @@
+<!-- AI Use: ChatGPT generation on 11/8/2025
+Prompt: Help generate the html for a moderator dashboard to include extra information, such as user reports and listing reports.
+-->
+
 {% extends 'base.html' %}
 {% block content %}
     <div class="p-4 lg:p-8">
@@ -98,12 +102,11 @@
                 <div class="stat-desc">Joined within the last 24 hours</div>
             </div>
         </div>
-        <!-- User Management Table -->
+        <div class="divider my-6">User Management</div>
         <div class="overflow-x-auto mt-8">
-            <h2 class="text-2xl font-semibold mb-4">User Management</h2>
-            <table class="table w-full">
+            <table class="table w-full border border-base-300">
                 <thead>
-                    <tr>
+                    <tr class="bg-base-200">
                         <th>User</th>
                         <th>Email</th>
                         <th>Status</th>

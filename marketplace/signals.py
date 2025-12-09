@@ -9,6 +9,12 @@ import random
 import string
 
 
+# Source / AI Citation
+# Description: Django signal handlers for automatic user profile creation, unique nickname generation, and profile saving on user creation and update.
+# Source:
+# AI Use: Generated with Gemini CLI on 2025-11-16.
+#   Prompt: "Write Django signal handlers to create a user profile and generate a unique nickname when a new user is created, and ensure the profile is saved on user updates. Use post_save signals and custom logic for nickname uniqueness."
+# Notes: Modified to match custom user and profile models, and to use project-specific nickname generation logic.
 def generate_unique_nickname(first_name, username):
     base_name = first_name.lower() if first_name else username.lower()
     # Generate a random 4-digit suffix
@@ -34,6 +40,12 @@ def save_user_profile(sender, instance, **kwargs):
     instance.profile.save()
 
 
+# Source / AI Citation
+# Description: Django signal handler to prevent login for suspended users and display an error message using django-allauth.
+# Source:
+# AI Use: Generated with Gemini CLI on 2025-11-16.
+#   Prompt: "Write a Django signal handler using django-allauth to log out suspended users upon login attempt and show an error message."
+# Notes: Modified error message.
 @receiver(user_logged_in)
 def prevent_suspended_login(request, user, **kwargs):
     if user.is_suspended:

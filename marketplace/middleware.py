@@ -1,3 +1,7 @@
+# AI Use: Generated with ChatGPT on 11/8/2025
+# Prompt: Generate a file prevent dual messages of "you've been signed in" and "You cannot log in" 
+# Notes: Utilized to fix dual conflicting message issue when suspended users sign in
+
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.shortcuts import redirect
